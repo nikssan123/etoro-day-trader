@@ -24,13 +24,17 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
   return (
     <div className="login-wrap">
       <form className="login" onSubmit={submit}>
-        <h1 style={{ fontSize: 18 }}>Trading bot</h1>
-        <p className="subtle" style={{ marginTop: 4 }}>Enter the dashboard password.</p>
+        <h1>Trading bot</h1>
+        <p className="subtle" style={{ marginTop: 6 }}>
+          A read-only view of an automated trading experiment running on a practice
+          account. Enter the password to continue.
+        </p>
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password"
+          aria-label="Dashboard password"
           autoComplete="current-password"
           autoFocus
           required
@@ -38,7 +42,7 @@ export function Login({ onSuccess }: { onSuccess: () => void }) {
         <button className="primary" type="submit" disabled={busy || password.length === 0}>
           {busy ? 'Checking…' : 'Sign in'}
         </button>
-        {error && <div className="error">{error}</div>}
+        {error && <div className="error" style={{ marginTop: 12 }}>{error}</div>}
       </form>
     </div>
   );

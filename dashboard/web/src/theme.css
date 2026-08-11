@@ -1,9 +1,13 @@
-/* Design tokens from the validated data-viz palette.
+/* Design tokens and layout — mobile-first.
  *
- * Categorical slots 1-4 pass every gate in both modes on the adjacent pairlist
- * (worst adjacent CVD dE 9.1 light / 8.4 dark). In light mode aqua and yellow sit
- * below 3:1 against the surface, so the relief rule applies: every series is
- * direct-labelled and a table view exists.
+ * Every rule below is written for a 360px phone; wider screens only ever get
+ * progressive enhancement through min-width queries. That ordering matters: the
+ * previous stylesheet was desktop-first and every mobile fix had to fight it.
+ *
+ * The categorical series colours are unchanged — slots 1-4 pass the contrast and
+ * colour-vision gates in both modes, and re-picking them would invalidate that work.
+ * In light mode aqua and yellow sit below 3:1 against the surface, so the relief rule
+ * still applies: every series is direct-labelled and a table view exists.
  *
  * Dark values are declared under both the media query (OS setting) and the
  * data-theme scope (the header toggle), so the toggle wins in both directions.
@@ -13,13 +17,16 @@
   color-scheme: light;
 
   --surface-1: #fcfcfb;
+  --surface-2: #f2f2ee;
   --page: #f9f9f7;
   --text-primary: #0b0b0b;
   --text-secondary: #52514e;
-  --text-muted: #898781;
+  --text-muted: #75736e;
   --gridline: #e1e0d9;
   --baseline: #c3c2b7;
-  --border: rgba(11, 11, 11, 0.1);
+  --border: rgba(11, 11, 11, 0.12);
+  --shadow: 0 1px 2px rgba(11, 11, 11, 0.05), 0 4px 16px rgba(11, 11, 11, 0.04);
+  --shadow-lifted: 0 8px 30px rgba(11, 11, 11, 0.18);
 
   --series-1: #2a78d6; /* blue    - the account */
   --series-2: #eb6834; /* orange  */
@@ -31,227 +38,771 @@
   --serious: #ec835a;
   --critical: #d03b3b;
   --delta-up: #006300;
-  --delta-down: #d03b3b;
+  --delta-down: #c0392b;
 
-  --radius: 10px;
-  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Tinted backgrounds for outcome pills. Kept very low-chroma so a row of them
+     does not turn the page into a traffic light. */
+  --good-tint: rgba(12, 163, 12, 0.1);
+  --bad-tint: rgba(208, 59, 59, 0.1);
+  --neutral-tint: rgba(11, 11, 11, 0.05);
+
+  --radius: 14px;
+  --radius-sm: 9px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* One knob for page gutters, so the appbar, tabs and content always agree. */
+  --gutter: 14px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme='light'])) {
     color-scheme: dark;
     --surface-1: #1a1a19;
+    --surface-2: #242422;
     --page: #0d0d0d;
     --text-primary: #ffffff;
     --text-secondary: #c3c2b7;
-    --text-muted: #898781;
+    --text-muted: #969490;
     --gridline: #2c2c2a;
-    --baseline: #383835;
-    --border: rgba(255, 255, 255, 0.1);
+    --baseline: #43433f;
+    --border: rgba(255, 255, 255, 0.12);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-lifted: 0 8px 30px rgba(0, 0, 0, 0.6);
     --series-1: #3987e5;
     --series-2: #d95926;
     --series-3: #199e70;
     --series-4: #c98500;
-    --delta-up: #0ca30c;
+    --delta-up: #35c235;
+    --delta-down: #f2685a;
+    --good-tint: rgba(53, 194, 53, 0.14);
+    --bad-tint: rgba(242, 104, 90, 0.14);
+    --neutral-tint: rgba(255, 255, 255, 0.07);
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
   --surface-1: #1a1a19;
+  --surface-2: #242422;
   --page: #0d0d0d;
   --text-primary: #ffffff;
   --text-secondary: #c3c2b7;
-  --text-muted: #898781;
+  --text-muted: #969490;
   --gridline: #2c2c2a;
-  --baseline: #383835;
-  --border: rgba(255, 255, 255, 0.1);
+  --baseline: #43433f;
+  --border: rgba(255, 255, 255, 0.12);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-lifted: 0 8px 30px rgba(0, 0, 0, 0.6);
   --series-1: #3987e5;
   --series-2: #d95926;
   --series-3: #199e70;
   --series-4: #c98500;
-  --delta-up: #0ca30c;
+  --delta-up: #35c235;
+  --delta-down: #f2685a;
+  --good-tint: rgba(53, 194, 53, 0.14);
+  --bad-tint: rgba(242, 104, 90, 0.14);
+  --neutral-tint: rgba(255, 255, 255, 0.07);
 }
 
 * { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
   background: var(--page);
   color: var(--text-primary);
   font-family: var(--font);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  /* Belt and braces: no view should ever scroll the page sideways on a phone. */
+  overflow-x: hidden;
 }
 
-h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -0.015em; line-height: 1.25; }
+p { margin: 0; }
 
 a { color: var(--series-1); }
 
+:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ============================================================== app shell ==== */
+
 .app {
-  max-width: 1280px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 20px 20px 64px;
+  /* The bottom padding clears the iOS home indicator on the tallest scroll. */
+  padding: 0 var(--gutter) calc(56px + env(safe-area-inset-bottom));
 }
 
-header.top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-}
-
-.subtle { color: var(--text-secondary); font-size: 13px; }
-.muted { color: var(--text-muted); font-size: 12px; }
-
-.panel {
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px;
-  margin-bottom: 16px;
-}
-
-.panel > header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 4px;
-}
-
-.panel .hint { color: var(--text-muted); font-size: 12px; margin: 0 0 12px; max-width: 68ch; }
-
-/* 168px min lets the six KPI tiles sit on one row at full width instead of
-   orphaning the last one onto a second row. */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-/* Long tables get their own scroll region so one panel cannot make the page
-   metres tall. */
-.table-scroll.capped { max-height: 420px; overflow-y: auto; }
-.table-scroll.capped thead th {
+.appbar {
   position: sticky;
   top: 0;
-  background: var(--surface-1);
-  z-index: 1;
+  z-index: 30;
+  background: color-mix(in srgb, var(--page) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: calc(10px + env(safe-area-inset-top)) var(--gutter) 0;
+  margin: 0 calc(var(--gutter) * -1);
 }
 
-.two-col {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  gap: 16px;
+/* Older Safari has no color-mix; an opaque bar is a fine fallback. */
+@supports not (background: color-mix(in srgb, red 50%, blue)) {
+  .appbar { background: var(--page); }
 }
 
-/* ---- stat tile ---- */
-.tile {
+.appbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.appbar h1 {
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* "Trading bot" breaking across two lines makes the bar 30px taller on every
+     screen. It is short enough to never need to wrap. */
+  white-space: nowrap;
+}
+@media (max-width: 430px) {
+  .appbar h1 { font-size: 15px; gap: 6px; }
+}
+
+/* "Demo money" needs to be visible at all times, not buried in a footnote —
+   it is the single most important thing a casual visitor can misunderstand. */
+.demo-flag {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  background: var(--neutral-tint);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+@media (max-width: 430px) {
+  .demo-flag { font-size: 9.5px; padding: 2px 6px; letter-spacing: 0.03em; }
+}
+
+.appbar-actions { display: flex; gap: 4px; align-items: center; }
+
+/* Swap a labelled control for its icon-only twin where the bar runs out of room. */
+.only-wide { display: none; }
+@media (min-width: 480px) {
+  .only-wide { display: inline-flex; }
+  .only-narrow { display: none; }
+}
+
+/* ---- tabs ---- */
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  max-width: 1180px;
+  margin: 8px auto 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.tabs::-webkit-scrollbar { display: none; }
+
+.tab {
+  appearance: none;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--text-secondary);
+  padding: 10px 12px;
+  /* 44px total height: the minimum comfortable touch target. */
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: 1 0 auto;
+}
+.tab[aria-selected='true'] { color: var(--text-primary); border-bottom-color: var(--series-1); }
+.tab:hover { color: var(--text-primary); }
+
+/* Tabs share the width on a phone so each is an easy thumb target. On a desktop
+   stretching four labels across 1180px just looks stranded, so they sit left. */
+@media (min-width: 620px) {
+  .tab { flex: 0 0 auto; padding: 10px 18px; }
+}
+
+/* ================================================================ layout ==== */
+
+.stack { display: flex; flex-direction: column; gap: 14px; padding-top: 16px; }
+
+.section-title {
+  font-size: 13px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin: 6px 2px 0;
+}
+
+.card {
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 14px 16px;
+  box-shadow: var(--shadow);
+  padding: 16px;
 }
-.tile .label {
+
+.card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+
+.card h2 { font-size: 16px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.card .hint {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin: 6px 0 14px;
+  max-width: 62ch;
+}
+
+.card-body { margin-top: 12px; }
+
+/* Two panels side by side only where there is genuinely room for both. */
+.duo { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 860px) { .duo { grid-template-columns: 1fr 1fr; } }
+
+/* =========================================================== status card ==== */
+
+/* The lead card: one sentence in plain English, then the supporting numbers. */
+.status { display: flex; flex-direction: column; gap: 14px; }
+
+.status-headline {
+  font-size: clamp(20px, 5.4vw, 27px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.status-sub { color: var(--text-secondary); font-size: 14px; }
+
+.status-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  align-items: center;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 6px;
+  flex: none;
+}
+.dot.live { background: var(--good); }
+.dot.stale { background: var(--warning); }
+.dot.down { background: var(--critical); }
+
+/* ================================================================= stats ==== */
+
+/* Two columns on a phone, then as many as fit. 150px keeps a $101,322 value on
+   one line at 360px; below that it wraps and looks broken. */
+.statgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 620px) {
+  .statgrid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+}
+
+.stat {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 13px;
+  min-width: 0;
+  /* Grid rows stretch tiles to equal height; this pins the note to the bottom so
+     a two-line note in one tile does not leave its neighbour's note floating. */
+  display: flex;
+  flex-direction: column;
+}
+.stat .note { margin-top: auto; padding-top: 3px; }
+/* Inside a card the tiles are nested, so drop back to a flat surface. */
+.card .stat { background: var(--surface-2); border-color: transparent; }
+
+.stat .label {
   color: var(--text-secondary);
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 550;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 18px;
 }
-.tile .value { font-size: 28px; font-weight: 600; margin-top: 4px; }
-.tile .value.hero { font-size: 40px; }
-.tile .delta { font-size: 13px; margin-top: 2px; }
+
+.stat .value {
+  font-size: 22px;
+  font-weight: 650;
+  margin-top: 3px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Full width on a phone; two columns on a desktop, where spanning the whole row
+   would leave the headline number stranded in a field of empty card. */
+.stat.hero { grid-column: 1 / -1; }
+@media (min-width: 620px) { .stat.hero { grid-column: span 2; } }
+.stat.hero .value { font-size: clamp(30px, 9vw, 42px); }
+
+.stat .delta { font-size: 13px; font-weight: 550; margin-top: 2px; }
+.stat .note { color: var(--text-muted); font-size: 12px; line-height: 1.4; }
+
 .up { color: var(--delta-up); }
 .down { color: var(--delta-down); }
 
-/* ---- tables ---- */
+/* ================================================================= pills ==== */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--neutral-tint);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.pill.good { background: var(--good-tint); color: var(--delta-up); }
+.pill.bad { background: var(--bad-tint); color: var(--delta-down); }
+.pill.strong { font-size: 13px; padding: 4px 11px; font-variant-numeric: tabular-nums; }
+
+.chip {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--neutral-tint);
+  color: var(--text-secondary);
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ============================================================ explainers ==== */
+
+/* A small "what does this mean?" button. Hover tooltips are unreachable on touch,
+   so every explainer here opens a real dialog on tap instead. */
+.explain-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 50%;
+  width: 17px;
+  height: 17px;
+  /* Overrides the 40px floor on `button`, which would otherwise stretch this
+     into an ellipse. The tap target is restored by the ::after below. */
+  min-height: 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  /* The visual dot stays 17px, but the tappable area is padded out to 44px via
+     a transparent pseudo-element so it meets touch-target guidance. */
+  position: relative;
+}
+.explain-btn::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+}
+.explain-btn:hover { color: var(--text-primary); border-color: var(--baseline); }
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  animation: fade 0.15s ease-out;
+}
+@media (min-width: 640px) {
+  .sheet-backdrop { align-items: center; padding: 24px; }
+}
+
+/* Bottom sheet on a phone (thumb-reachable), centred dialog on a desktop. */
+.sheet {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: var(--shadow-lifted);
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+  width: 100%;
+  max-width: 460px;
+  max-height: 80vh;
+  overflow-y: auto;
+  animation: rise 0.2s ease-out;
+}
+@media (min-width: 640px) {
+  .sheet { border-radius: var(--radius); animation: fade 0.15s ease-out; }
+}
+
+.sheet h3 { font-size: 17px; margin-bottom: 10px; }
+.sheet p { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 12px; }
+.sheet p.reading { color: var(--text-primary); }
+.sheet .close { width: 100%; margin-top: 4px; }
+
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ========================================================= position cards ==== */
+
+/* Positions were an 8-column table, which on a phone meant sideways scrolling
+   past the columns that mattered. As cards, the symbol and the money are always
+   the first things visible. */
+.pos-list { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 760px) { .pos-list { grid-template-columns: 1fr 1fr; } }
+
+.pos {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.pos-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.pos-symbol { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+.pos-sub { color: var(--text-muted); font-size: 12.5px; margin-top: 1px; }
+.pos-pnl { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+.pos-pnl .pct { display: block; font-size: 12.5px; font-weight: 550; }
+
+.pos-thesis { font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
+
+/* ---- risk meter: worst case -> break-even -> goal ---- */
+
+/* Shows a position's live P&L on the scale it was planned against. Expressed in
+   money rather than price, because "how much is this up, out of what it can win
+   or lose" is the question a non-trader is actually asking. */
+.meter { display: flex; flex-direction: column; gap: 5px; }
+
+.meter-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.meter-fill { position: absolute; top: 0; bottom: 0; }
+.meter-fill.good { background: var(--delta-up); }
+.meter-fill.bad { background: var(--delta-down); }
+
+.meter-zero {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--baseline);
+}
+
+.meter-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- key/value detail list ---- */
+
+/* Stacked on a phone: a two-column definition list with labels this descriptive
+   ("Sells automatically if it falls to") would leave the values 40px wide. */
+.kv { margin: 0; display: grid; grid-template-columns: 1fr; gap: 2px; }
+.kv dt { color: var(--text-muted); font-size: 12px; margin-top: 9px; }
+.kv dt:first-child { margin-top: 0; }
+.kv dd {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-primary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 560px) {
+  .kv { grid-template-columns: minmax(140px, 38%) 1fr; column-gap: 14px; align-items: baseline; }
+  .kv dt { margin-top: 7px; }
+  .kv dd { margin-top: 7px; }
+  .kv dd:nth-of-type(1) { margin-top: 0; }
+}
+
+/* ============================================================ list rows ==== */
+
+/* Replaces the closed-trades and cycle-history tables. A row is a two-line block
+   on a phone and a single line from 560px up. */
+.rows { display: flex; flex-direction: column; }
+
+.row-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 12px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--gridline);
+  align-items: start;
+}
+.row-item:last-child { border-bottom: none; }
+
+.row-main { font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row-sub { grid-column: 1 / -1; color: var(--text-muted); font-size: 12.5px; line-height: 1.45; }
+.row-note { grid-column: 1 / -1; color: var(--text-secondary); font-size: 13px; line-height: 1.5; margin-top: 3px; }
+.row-value { font-variant-numeric: tabular-nums; font-weight: 650; font-size: 14.5px; text-align: right; }
+
+/* A scroll region for the long lists, so one panel cannot make the page metres
+   tall. Taller on desktop where there is room. */
+.scroll-cap { max-height: 460px; overflow-y: auto; overscroll-behavior: contain; }
+
+/* ================================================================ tables ==== */
+
+/* Kept for the chart table-view fallback only. Wrapped so it scrolls inside its
+   own box rather than pushing the page sideways. */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th {
   text-align: left;
   font-weight: 600;
   color: var(--text-secondary);
   border-bottom: 1px solid var(--baseline);
-  padding: 8px 10px;
+  padding: 7px 10px;
   white-space: nowrap;
 }
-td { padding: 8px 10px; border-bottom: 1px solid var(--gridline); vertical-align: top; }
+td { padding: 7px 10px; border-bottom: 1px solid var(--gridline); vertical-align: top; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 tbody tr:last-child td { border-bottom: none; }
-.table-scroll { overflow-x: auto; }
 
-/* ---- misc ---- */
-.badge {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  border: 1px solid var(--border);
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-.badge.established { border-color: var(--good); color: var(--good); }
-.badge.provisional { border-color: var(--warning); color: var(--text-secondary); }
-.badge.hypothesis { border-color: var(--border); color: var(--text-muted); }
+/* =============================================================== buttons ==== */
 
 button {
   font: inherit;
-  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 550;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-1);
   color: var(--text-primary);
-  padding: 6px 12px;
+  padding: 8px 12px;
+  min-height: 40px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 button:hover { border-color: var(--baseline); }
+button:active { transform: translateY(0.5px); }
 button.primary { background: var(--series-1); border-color: var(--series-1); color: #fff; }
+button.primary:disabled { opacity: 0.55; cursor: default; }
+button.ghost { border-color: transparent; background: transparent; color: var(--text-secondary); }
+button.ghost:hover { background: var(--neutral-tint); border-color: transparent; }
 
-.legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 8px; padding: 0; list-style: none; }
-.legend li { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+/* Icon-only actions in the appbar: square, and still 40px to stay tappable. */
+button.icon { width: 40px; padding: 0; }
+
+.linkish {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 6px 0;
+  min-height: 36px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--series-1);
+  cursor: pointer;
+  text-align: left;
+}
+
+/* ================================================================= misc ==== */
+
+.legend { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 0 0 10px; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-secondary); }
 .swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 
-.empty { color: var(--text-muted); font-size: 13px; padding: 20px 0; text-align: center; }
+.empty {
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  padding: 24px 12px;
+  text-align: center;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  line-height: 1.55;
+}
+.empty strong { display: block; color: var(--text-primary); margin-bottom: 4px; font-size: 14.5px; }
 
-/* ---- login ---- */
-.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.error {
+  color: var(--critical);
+  font-size: 13.5px;
+  background: var(--bad-tint);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.subtle { color: var(--text-secondary); font-size: 13px; }
+.muted { color: var(--text-muted); font-size: 12.5px; }
+
+.footnote {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  text-align: center;
+  padding: 8px 0 4px;
+  line-height: 1.5;
+}
+
+/* ================================================================ login ==== */
+
+.login-wrap {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
 .login {
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 28px;
-  width: min(360px, 100%);
+  box-shadow: var(--shadow);
+  padding: 26px 22px;
+  width: min(380px, 100%);
 }
+.login h1 { font-size: 20px; }
 .login input {
   width: 100%;
   font: inherit;
-  padding: 9px 12px;
-  margin: 14px 0;
-  border-radius: 8px;
+  /* 16px minimum, or iOS Safari zooms the page in on focus. */
+  font-size: 16px;
+  padding: 11px 13px;
+  margin: 16px 0 12px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--baseline);
   background: var(--page);
   color: var(--text-primary);
 }
-.login button { width: 100%; padding: 9px; }
-.error { color: var(--critical); font-size: 13px; margin-top: 12px; }
+.login button { width: 100%; min-height: 46px; }
 
-/* ---- chart ---- */
+/* =============================================================== charts ==== */
+
+.chart-holder { position: relative; }
+.chart-holder svg { display: block; touch-action: pan-y; }
+
 .chart-tooltip {
   position: absolute;
   pointer-events: none;
   background: var(--surface-1);
   border: 1px solid var(--baseline);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 8px 10px;
   font-size: 12px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  box-shadow: var(--shadow-lifted);
   z-index: 10;
   white-space: nowrap;
+  max-width: 90%;
 }
-.chart-tooltip .row { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.chart-tooltip .row { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .chart-tooltip .row span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
-.chart-holder { position: relative; }
+
+/* A caption under each chart saying what a good reading looks like. Charts are
+   the least self-explanatory thing here for a non-trader. */
+.chart-caption {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
+/* ---- horizontal bars (HTML, not SVG — labels are sentences and must wrap) ---- */
+
+.bars { display: flex; flex-direction: column; gap: 14px; }
+
+.bar-row { display: flex; flex-direction: column; gap: 5px; }
+
+.bar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bar-label { font-size: 13.5px; color: var(--text-primary); line-height: 1.35; }
+
+.bar-value {
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
+}
+
+.bar-track {
+  position: relative;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+/* Nested inside a card the surface-2 track disappears, so it needs an outline. */
+.card .bar-track { background: var(--neutral-tint); }
+
+/* Bar and its printed value wear the same colour token, so the two never disagree.
+   These two pass 3:1 against the track in both modes, which --good/--critical do
+   not; sign is also carried by the bar's direction and by the explicit +/- in the
+   label, so nothing here depends on colour alone. */
+.bar-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; min-width: 2px; }
+.bar-fill.good { background: var(--delta-up); }
+.bar-fill.bad { background: var(--delta-down); }
+.bar-fill.neutral { background: var(--series-1); }
+
+.bar-zero {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--baseline);
+  z-index: 1;
+}
+
+.bar-note { font-size: 12px; color: var(--text-muted); line-height: 1.4; }

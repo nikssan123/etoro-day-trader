@@ -45,20 +45,27 @@ export interface Stats {
 
 export interface Trade {
   position_id: number; symbol?: string; asset_class?: string; direction?: string;
-  setup?: string; signals?: string[]; thesis?: string; conviction?: number;
-  opened_at?: string; closed_at?: string; outcome_r?: number; outcome_usd?: number;
+  status?: 'open' | 'closed';
+  setup?: string; signals?: string[]; thesis?: string; invalidation?: string;
+  conviction?: number; opened_at?: string; closed_at?: string;
+  entry_rate?: number; exit_rate?: number; amount?: number; leverage?: number;
+  risk_r?: number; outcome_r?: number; outcome_usd?: number;
   exit_reason?: string; hold_days?: number; mae_r?: number; mfe_r?: number;
   thesis_correct?: boolean; error_category?: string; lesson?: string;
+  rules_applied?: string[];
 }
 
 export interface Position {
   position_id: number; symbol?: string; amount?: number; leverage?: number;
-  open_rate?: number; unrealized_pnl?: number;
+  open_rate?: number; unrealized_pnl?: number; units?: number;
+  /** eToro's side flag: true for a long. The recorded thesis carries no direction. */
+  is_buy?: boolean;
   // stop_loss / take_profit come from eToro; stop / target come from the recorded
   // thesis. They can differ — the thesis records intent, eToro records what is live.
   stop_loss?: number; take_profit?: number; stop?: number; target?: number;
-  setup?: string; thesis?: string; invalidation?: string; conviction?: number;
-  opened_at?: string; risk_r?: number;
+  setup?: string; signals?: string[]; thesis?: string; invalidation?: string;
+  conviction?: number; opened_at?: string; risk_r?: number;
+  expected_hold_days?: number; rules_applied?: string[];
 }
 
 export interface Run {

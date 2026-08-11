@@ -1,123 +1,73 @@
-import { useMemo, useState } from 'react';
-import { useSize } from './useSize';
+import type { Tone } from '../lang';
 
 export interface Bar {
   label: string;
   value: number;
-  /** Shown in the tooltip — e.g. sample size and tier. */
+  /** Sample size / evidence tier / win rate — shown under the bar, always. */
   note?: string;
+  /** Overrides the sign-based colour, for counts where "more" is not "better". */
+  tone?: Tone;
 }
 
 interface Props {
   bars: Bar[];
-  height?: number;
-  /** Diverging: values straddle zero, so the baseline sits inside the plot and the
-   *  two arms take opposite hues. Otherwise one sequential hue. */
+  /** Values straddle zero, so the baseline sits mid-track and the two arms take
+   *  opposite hues. Otherwise bars grow from the left in one hue. */
   diverging?: boolean;
   format?: (v: number) => string;
-  labelWidth?: number;
+  emptyMessage?: string;
 }
 
-const BAR_MAX = 24;
-const GAP = 2;
-const PAD = { top: 6, right: 56, bottom: 20 };
-
-export function BarChart({
-  bars, height, diverging = false, format, labelWidth = 116,
-}: Props) {
-  const { ref, width } = useSize<HTMLDivElement>();
-  const [hover, setHover] = useState<number | null>(null);
+/** Horizontal bars in HTML rather than SVG.
+ *
+ *  The labels here are full plain-English phrases ("Above its 50-day average price"),
+ *  which an SVG chart can only truncate — the old one cut them at 18 characters, which
+ *  on a phone left "Above its 50-day…" against an unreadable 40px plot. In HTML the
+ *  label wraps, the track takes the full width, and there is nothing to measure.
+ *
+ *  Notes are printed under every bar instead of hidden behind a hover, because sample
+ *  size is exactly the context that stops someone over-reading a two-trade cohort — and
+ *  a hover cannot be reached on a touchscreen at all.
+ */
+export function BarChart({ bars, diverging = false, format, emptyMessage }: Props) {
   const fmt = format ?? ((v: number) => v.toFixed(2));
 
-  const rowH = 30;
-  const chartH = height ?? PAD.top + PAD.bottom + bars.length * rowH;
-
-  const geom = useMemo(() => {
-    if (width === 0 || bars.length === 0) return null;
-    const plotW = Math.max(width - labelWidth - PAD.right, 10);
-    const values = bars.map((b) => b.value);
-    const maxAbs = Math.max(...values.map(Math.abs), 0.0001);
-    const min = diverging ? -maxAbs : Math.min(0, ...values);
-    const max = maxAbs;
-    const x = (v: number) => labelWidth + ((v - min) / (max - min)) * plotW;
-    return { x, zero: x(0), plotW };
-  }, [width, bars, diverging, labelWidth]);
-
   if (bars.length === 0) {
-    return <div className="empty">No data yet — this fills in once trades close.</div>;
+    return <div className="empty">{emptyMessage ?? 'Nothing to show yet.'}</div>;
   }
 
+  const maxAbs = Math.max(...bars.map((b) => Math.abs(b.value)), 0.0001);
+
   return (
-    <div className="chart-holder" ref={ref}>
-      {geom && width > 0 && (
-        <svg width={width} height={chartH} role="img">
-          {/* Baseline: bars grow from a single origin. */}
-          <line
-            x1={geom.zero} x2={geom.zero} y1={PAD.top} y2={chartH - PAD.bottom}
-            stroke="var(--baseline)" strokeWidth={1}
-          />
+    <div className="bars">
+      {bars.map((bar) => {
+        const negative = bar.value < 0;
+        const tone: Tone = bar.tone ?? (negative ? 'bad' : 'good');
+        // Diverging: zero is the middle of the track and bars grow both ways.
+        // Sequential: zero is the left edge.
+        const magnitude = (Math.abs(bar.value) / maxAbs) * (diverging ? 50 : 100);
+        const style = diverging
+          ? { left: negative ? `${50 - magnitude}%` : '50%', width: `${magnitude}%` }
+          : { left: '0%', width: `${magnitude}%` };
 
-          {bars.map((bar, i) => {
-            const barH = Math.min(BAR_MAX, rowH - 8);
-            const y = PAD.top + i * rowH + (rowH - barH) / 2;
-            const end = geom.x(bar.value);
-            const negative = bar.value < 0;
-            // 4px rounded data-end, square at the baseline. Drawn as a path so only
-            // the growing end is rounded; a plain rect would round all four corners.
-            const x0 = negative ? end : geom.zero + GAP / 2;
-            const x1 = negative ? geom.zero - GAP / 2 : end;
-            const w = Math.max(x1 - x0, 1);
-            const r = Math.min(4, w);
-            const d = negative
-              ? `M${x1},${y} H${x0 + r} Q${x0},${y} ${x0},${y + r} V${y + barH - r} Q${x0},${y + barH} ${x0 + r},${y + barH} H${x1} Z`
-              : `M${x0},${y} H${x1 - r} Q${x1},${y} ${x1},${y + r} V${y + barH - r} Q${x1},${y + barH} ${x1 - r},${y + barH} H${x0} Z`;
-
-            const color = diverging
-              ? (negative ? 'var(--critical)' : 'var(--series-1)')
-              : 'var(--series-1)';
-
-            return (
-              <g
-                key={bar.label}
-                onMouseEnter={() => setHover(i)}
-                onMouseLeave={() => setHover(null)}
-              >
-                {/* Full-row hit target: bigger than the mark, per the interaction spec. */}
-                <rect
-                  x={0} y={PAD.top + i * rowH} width={width} height={rowH}
-                  fill="transparent"
-                />
-                <text
-                  x={labelWidth - 10} y={y + barH / 2 + 4} textAnchor="end"
-                  fill="var(--text-secondary)" fontSize={12}
-                >
-                  {bar.label.length > 18 ? `${bar.label.slice(0, 17)}…` : bar.label}
-                </text>
-                <path d={d} fill={color} opacity={hover === null || hover === i ? 1 : 0.55} />
-                {/* Value at the tip, outside the bar so it is never clipped. */}
-                <text
-                  x={negative ? end - 6 : end + 6}
-                  y={y + barH / 2 + 4}
-                  textAnchor={negative ? 'end' : 'start'}
-                  fill="var(--text-secondary)" fontSize={11}
-                  style={{ fontVariantNumeric: 'tabular-nums' }}
-                >
-                  {fmt(bar.value)}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
-      )}
-
-      {hover !== null && bars[hover]?.note && (
-        <div className="chart-tooltip" style={{ left: 12, top: PAD.top + hover * rowH - 34 }}>
-          <div className="row">
-            <span>{bars[hover]!.label}</span>
+        return (
+          <div className="bar-row" key={bar.label}>
+            <div className="bar-head">
+              <span className="bar-label">{bar.label}</span>
+              <span className={`bar-value ${tone === 'bad' ? 'down' : tone === 'good' ? 'up' : ''}`}>
+                {fmt(bar.value)}
+              </span>
+              {/* The value repeats the bar's colour on purpose; the sign is also in
+                  the text and in which way the bar points. */}
+            </div>
+            <div className="bar-track">
+              {diverging && <div className="bar-zero" />}
+              <div className={`bar-fill ${tone}`} style={style} />
+            </div>
+            {bar.note && <div className="bar-note">{bar.note}</div>}
           </div>
-          <div className="muted">{bars[hover]!.note}</div>
-        </div>
-      )}
+        );
+      })}
     </div>
   );
 }
