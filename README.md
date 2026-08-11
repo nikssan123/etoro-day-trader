@@ -31,6 +31,7 @@ config/universe.txt    the tradable universe, editable
 bin/etoro              read/analysis helper (all API access, all statistics)
 bin/trade-cycle.sh     runs one cycle
 bin/install-schedule.sh generates/loads the launchd jobs
+bin/deploy.sh          ships the latest pushed commit to the always-on host
 prompts/               one per cycle
 strategy/rules.md      learned rules — written by the bot, loaded every run
 strategy/hypotheses.md patterns not yet supported by sample size
@@ -66,12 +67,19 @@ the container exists for blast radius, not for packaging convenience. It gets `c
 `no-new-privileges`, a 2 GB memory cap so a spike cannot get a neighbouring container
 OOM-killed, and only this repo mounted.
 
+### First-time setup on the host
+
+Not automated: it needs secrets and an interactive login, and it happens once.
+
 ```bash
-git clone <this repo> /opt/trading-bot && cd /opt/trading-bot
+git clone <this repo> /srv/trading-bot && cd /srv/trading-bot
 cp .env.example .env && $EDITOR .env      # paste ETORO_USER_KEY, set TZ
 
 # The container runs as uid 1000 and must be able to write data/ and strategy/.
-sudo chown -R 1000:1000 /opt/trading-bot
+sudo chown -R 1000:1000 /srv/trading-bot
+
+docker network create web                 # shared with the reverse proxy; once per host
+bin/dashboard-secrets.sh                  # writes .env.dashboard
 
 docker compose build
 docker compose run --rm bot claude login  # once; token persists in the claude-home volume
@@ -90,6 +98,41 @@ billing to an interactive login.
 
 Verified on the image: correct timezone, valid crontab, and egress to `public-api.etoro.com`,
 `mcp.public-api.etoro.com` and `api.anthropic.com` under the hardened settings.
+
+### Shipping a change
+
+```bash
+bin/deploy.sh --push        # push local main, then deploy it to the host
+bin/deploy.sh --dry-run     # show the plan, change nothing
+bin/deploy.sh --ref <sha>   # deploy, or roll back to, a specific commit
+bin/deploy.sh --build always  # force an image rebuild — also updates Claude Code
+```
+
+Set `DEPLOY_SSH_HOST=user@host` (and `DEPLOY_PATH` if the repo is not at
+`/srv/trading-bot`); `bin/deploy.sh` ssh's in, fast-forwards the host's clone to a commit
+**already on origin**, rebuilds only what is baked into an image, and verifies the result.
+Nothing is copied from your laptop, so an unpushed commit cannot deploy.
+
+Only images carry code that needs a rebuild — `docker/*` for the bot, all of `dashboard/`.
+The repo is bind-mounted into the bot, so `bin/`, `prompts/` and `CLAUDE.md` are live on the
+next cycle with no restart at all.
+
+It refuses, unless overridden, to:
+
+- **restart while a cycle is running** (`--force-cycle`) — a killed run can leave a filled
+  order with no recorded thesis, which is worse than no trade;
+- **restart in the 10 minutes before a cycle fires** (`--force-cycle`, `--window`) —
+  supercronic never runs a job it missed, so a rebuild straddling 16:47 does not delay the
+  entry window, it deletes it;
+- **apply a commit that modifies `data/` or `strategy/`** (`--allow-state-changes`) — those
+  are tracked by git *and* written continuously by the bot on the host. That is also why
+  the script never runs `reset --hard`, `checkout .` or `clean`: `trades.jsonl` is
+  append-only and is the only evidence the learning loop has. Each deploy tars `data/` and
+  `strategy/` into `.deploy-backups/` first, keeping the last ten.
+
+Afterwards it checks both containers are up, waits for the dashboard healthcheck, confirms
+supercronic still holds a valid crontab, and reads the portfolio through the bot container
+as an end-to-end credential test.
 
 ## Dashboard
 

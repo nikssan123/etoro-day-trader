@@ -15,3 +15,6 @@ __pycache__/
 node_modules/
 dashboard/*/dist/
 *.tsbuildinfo
+
+# Pre-deploy snapshots of data/ + strategy/ (bin/deploy.sh)
+.deploy-backups/
