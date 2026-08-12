@@ -1,0 +1,797 @@
+#!/usr/bin/env python3
+"""Replay history one day at a time and let the agent trade it, so the learning loop
+has a corpus to learn from before it risks a live cycle.
+
+The bot's whole design rests on `strategy/rules.md`, and that file can only be written
+from closed trades. Live, at three entries a day, reaching the n>=30 an `established`
+rule requires takes months. Here a year of history runs overnight and produces the same
+artefacts through the same code paths: trades.jsonl, stats.json, rules.md.
+
+    bin/backtest fetch                              # daily candles for the universe
+    bin/backtest init train --start 2026-06-01 --end 2026-07-15
+    bin/backtest run  train                         # the agent trades it, day by day
+    bin/backtest report train --vs baseline
+
+    # what "training" means here, concretely:
+    bin/backtest init base-test  --start 2026-07-16 --end 2026-08-08
+    bin/backtest init ruled-test --start 2026-07-16 --end 2026-08-08 \
+        --rules-from train --freeze-rules
+    bin/backtest run base-test && bin/backtest run ruled-test
+    bin/backtest report ruled-test --vs base-test   # did the rules actually help?
+
+## What this does and does not prove
+
+It does not update any model weights. "Training" here means producing a graded trade
+corpus and the rules file distilled from it — and that file is loaded into every live
+cycle, so it is the real channel through which experience changes behaviour.
+
+Three biases are baked in and no amount of care removes them:
+
+  * **Survivorship.** config/universe.txt is today's list of large caps. Backtesting
+    NVDA over 2023 is backtesting a known winner.
+  * **Memorisation.** The agent may remember what a stock did. `--start` defaults to
+    data after the model's knowledge cutoff for exactly this reason; running earlier
+    windows requires --allow-pre-cutoff and the numbers should be trusted less.
+  * **Daily bars.** Fills at the open, stops resolved against the day's range, no
+    intraday sequencing.
+
+So read the *relative* numbers — this setup versus that one, the agent versus the
+momentum baseline, before rules versus after — and distrust the absolute equity curve.
+That is also what MEMORY says the bot is judged on.
+"""
+
+import argparse
+import importlib.machinery
+import importlib.util
+import json
+import os
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+BIN = REPO / "bin"
+RUNS = Path(os.environ.get("ETORO_BACKTEST_DIR") or (REPO / "backtests"))
+HISTORY = Path(os.environ.get("ETORO_HISTORY_DIR") or (REPO / "data" / "history"))
+
+# The window the agent has not read about. Opus 5's training data ends in May 2026, so
+# anything from June 2026 on is genuinely unseen and the backtest measures decision
+# quality rather than recall. Override with --allow-pre-cutoff, knowingly.
+KNOWLEDGE_CUTOFF = "2026-06-01"
+
+sys.path.insert(0, str(BIN))
+
+
+def load_etoro():
+    """Import bin/etoro as a module. It has no .py suffix, hence the explicit loader."""
+    if "etoro_cli" in sys.modules:
+        return sys.modules["etoro_cli"]
+    loader = importlib.machinery.SourceFileLoader("etoro_cli", str(BIN / "etoro"))
+    spec = importlib.util.spec_from_loader("etoro_cli", loader)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["etoro_cli"] = module
+    loader.exec_module(module)
+    return module
+
+
+def die(msg, code=1):
+    print(f"error: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def run_dir(name):
+    path = RUNS / name
+    if not (path / "config.json").exists():
+        die(f"no backtest run named {name!r} — `bin/backtest list` shows what exists")
+    return path
+
+
+# --------------------------------------------------------------------------- fetch
+
+def cmd_fetch(args):
+    """Pull daily candles for the whole universe once. ~1 request per symbol."""
+    etoro = load_etoro()
+    HISTORY.mkdir(parents=True, exist_ok=True)
+    symbols = ([(s.upper(), None) for s in args.symbols.split(",")] if args.symbols
+               else etoro.read_universe_config())
+    classes = dict(etoro.read_universe_config())
+    today = datetime.now(timezone.utc).date().isoformat()
+
+    index_path = HISTORY / "_index.json"
+    index = json.loads(index_path.read_text()) if index_path.exists() else {"symbols": {}}
+
+    ok, failed = 0, []
+    for i, (symbol, _) in enumerate(symbols, 1):
+        target = HISTORY / f"{symbol}.json"
+        if target.exists() and not args.refresh:
+            # Re-derive the index entry rather than trusting it to exist: a fetch that
+            # died mid-run leaves symbol files whose index rows were never written.
+            cached = json.loads(target.read_text())
+            index["symbols"][symbol] = {
+                "instrument_id": cached["instrument_id"], "name": cached.get("name"),
+                "asset_class": cached.get("asset_class", "stock"),
+                "count": len(cached["candles"]),
+                "first": cached["candles"][0]["d"], "last": cached["candles"][-1]["d"]}
+            ok += 1
+            continue
+        try:
+            inst = etoro.resolve(symbol)
+            raw = etoro.fetch_candles(inst["instrumentId"], "OneDay", args.count)
+        except (SystemExit, Exception) as exc:  # noqa: B014 - one bad symbol must not
+            failed.append(symbol)               # abandon the other 150; re-run resumes
+            print(f"  [{i}/{len(symbols)}] {symbol:8} FAILED ({exc})", file=sys.stderr)
+            continue
+        candles = [{"d": c["fromDate"][:10], "o": c["open"], "h": c["high"],
+                    "l": c["low"], "c": c["close"], "v": c.get("volume") or 0}
+                   for c in raw
+                   if c.get("open") and c.get("high") and c.get("low") and c.get("close")
+                   # Today's bar is still forming, so its high/low/close are partial.
+                   # Including it would let a same-day backtest resolve stops against
+                   # a range that has not finished happening.
+                   and c["fromDate"][:10] < today]
+        if len(candles) < 60:
+            failed.append(f"{symbol}(only {len(candles)} candles)")
+            continue
+        target.write_text(json.dumps({
+            "symbol": symbol, "instrument_id": inst["instrumentId"],
+            "name": inst.get("displayname"), "asset_class": classes.get(symbol, "stock"),
+            "fetched_at": etoro.now_iso(), "candles": candles}, default=str) + "\n")
+        index["symbols"][symbol] = {
+            "instrument_id": inst["instrumentId"], "name": inst.get("displayname"),
+            "asset_class": classes.get(symbol, "stock"), "count": len(candles),
+            "first": candles[0]["d"], "last": candles[-1]["d"]}
+        ok += 1
+        print(f"  [{i}/{len(symbols)}] {symbol:8} {len(candles)} candles "
+              f"{candles[0]['d']} -> {candles[-1]['d']}", file=sys.stderr)
+        time.sleep(0.55)  # the market-data budget is 120 requests / 60 seconds
+
+    index["built_at"] = etoro.now_iso()
+    index_path.write_text(json.dumps(index, indent=2) + "\n")
+    covered = [m for m in index["symbols"].values()]
+    print(json.dumps({
+        "ok": True, "cached": ok, "failed": failed, "dir": str(HISTORY),
+        "symbols": len(index["symbols"]),
+        "coverage": {"first": min((m["first"] for m in covered), default=None),
+                     "last": max((m["last"] for m in covered), default=None)},
+    }, indent=2))
+
+
+# ---------------------------------------------------------------------------- init
+
+SIM_MANDATE = """
+
+---
+
+# 10. SIMULATION MODE — this run is a backtest
+
+You are replaying **history**. The account, the prices and the fills are simulated by
+`bin/sim.py`. Nothing here touches the live demo account or any real money.
+
+**Two things change from the sections above. Everything else applies unaltered.**
+
+### a. Orders go through `bin/etoro`, not the MCP tool
+
+The eToro MCP tools are not available in this run. `bin/etoro` takes the *identical*
+order body documented in §4, so nothing about how you construct it changes:
+
+```bash
+bin/etoro order '{"action": "open", "transaction": "buy", "symbol": "NVDA",
+  "settlementType": "cfd", "orderType": "mkt", "leverage": 2, "amount": 2000.0,
+  "orderCurrency": "usd", "stopLossRate": 198.1, "takeProfitRate": 247.6,
+  "stopLossType": "fixed"}'
+bin/etoro close 900001 --reason thesis_invalidated
+bin/etoro modify 900001 --stop 205.0
+```
+
+`order` prints the real `position_id` — use it in `record-trade`, never invent one.
+A rejected order prints why: the reason is a guardrail from §5, and it is telling you
+something real about the trade.
+
+### b. You are standing on a past date, with one decision per day
+
+Today's date is given below and it is **not** the real date. You get one cycle per
+simulated session, at the open, and it does everything: grade yesterday's exits, manage
+open positions, then enter. There is no midday or close cycle to defer to — if you do
+not act now, the next thing that happens is tomorrow's bar.
+
+**You can only see data up to the close of the previous session.** The price you trade
+at is today's open. That is not a limitation to work around; it is the same information
+you have at 09:30 live.
+
+**Do not use knowledge you have from outside this simulation.** If you happen to know
+what a stock did after this date, that knowledge is not available to the live bot and a
+backtest that uses it measures nothing. WebSearch is disabled for this reason. Decide
+from the indicators and price action in front of you.
+
+### c. The exits queue
+
+Stops and targets fire overnight, between your cycles, exactly as they do live. Any that
+fired are in `data/pending_grades.json` and are listed in your prompt. **Grading every
+one of them with `bin/etoro record-trade` is the first thing you do each session** — the
+whole point of the run is the graded corpus it produces.
+"""
+
+
+def cmd_init(args):
+    etoro = load_etoro()
+    if not (HISTORY / "_index.json").exists():
+        die("no history cache — run `bin/backtest fetch` first")
+    index = json.loads((HISTORY / "_index.json").read_text())
+    covered_last = max(m["last"] for m in index["symbols"].values())
+
+    start = args.start or KNOWLEDGE_CUTOFF
+    end = args.end or covered_last
+    if start < KNOWLEDGE_CUTOFF and not args.allow_pre_cutoff:
+        die(f"--start {start} is before the model's knowledge cutoff ({KNOWLEDGE_CUTOFF}). "
+            "The agent may remember what happened, which makes the result meaningless. "
+            "Pass --allow-pre-cutoff if you want it anyway.")
+    # How much of the universe actually exists on day one. Demanding that *every* symbol
+    # reach back to `start` is far too strict: the API returns at most 1001 candles per
+    # instrument, so a stock's series begins ~4 years back and a crypto's ~2.7 (365
+    # trading days a year burns the quota faster). Requiring full coverage would cap
+    # every backtest at the shortest series in the file.
+    #
+    # Partial coverage is handled correctly further down — the simulator prices a symbol
+    # only from candles that exist, and `screen` skips the rest — so a symbol simply is
+    # not in the universe until its data starts. That is more realistic, not less: it
+    # keeps a 2023 IPO out of a 2022 screen instead of backdating it.
+    available = sum(1 for m in index["symbols"].values() if m["first"] <= start)
+    if end > covered_last:
+        die(f"history only covers to {covered_last}")
+    if available < 40:
+        earliest = sorted(m["first"] for m in index["symbols"].values())[40]
+        die(f"only {available} of {len(index['symbols'])} symbols have data at {start} — "
+            f"too thin a universe to rank. The earliest start with 40+ symbols is "
+            f"{earliest}. eToro caps candle history at 1001 bars per instrument.")
+    if available < len(index["symbols"]) * 0.75:
+        print(f"warning: only {available}/{len(index['symbols'])} symbols have data at "
+              f"{start}; the universe fills in as the run progresses", file=sys.stderr)
+
+    path = RUNS / args.name
+    if path.exists():
+        if not args.force:
+            die(f"{path} already exists — pass --force to recreate it")
+        shutil.rmtree(path)
+
+    sim = load_sim()
+    config = {
+        "name": args.name, "start": start, "end": end,
+        "starting_equity": args.equity, "model": args.model,
+        "calendar_symbol": "SPY",
+        "history_dir": str(HISTORY),
+        "weekly_review": not args.freeze_rules,
+        "rules_from": args.rules_from,
+        "created_at": etoro.now_iso(),
+    }
+    sim.Sim.create(path, config)
+
+    # A self-contained mandate: the live one plus the simulation addendum. Generated
+    # rather than symlinked so it always matches the CLAUDE.md the live bot is running.
+    (path / "CLAUDE.md").write_text((REPO / "CLAUDE.md").read_text() + SIM_MANDATE)
+
+    # The agent runs with this directory as its cwd, so `strategy/rules.md` and
+    # `data/positions.json` resolve to the run's own copies. A backtest therefore cannot
+    # write to the live strategy files by accident — it is not a matter of the agent
+    # being careful, there is simply nothing at those paths but the sandbox.
+    for name in ("rules.md", "hypotheses.md"):
+        source = (RUNS / args.rules_from / "strategy" / name) if args.rules_from else \
+                 (REPO / "strategy" / name)
+        if args.rules_from and not source.exists():
+            die(f"--rules-from {args.rules_from}: no strategy/{name} in that run")
+        shutil.copy(source, path / "strategy" / name)
+    os.symlink(BIN, path / "bin")
+    (path / ".claude").mkdir(exist_ok=True)
+    (path / ".claude" / "settings.json").write_text(json.dumps({
+        "permissions": {"allow": ["Bash(bin/etoro:*)", "Read", "Write", "Edit"],
+                        "deny": ["WebSearch", "WebFetch"]}}, indent=2) + "\n")
+    for name in ("trades.jsonl", "events.jsonl", "excursions.jsonl", "runs.jsonl",
+                 "equity.jsonl", "benchmark.jsonl"):
+        (path / "data" / name).touch()
+
+    days = len(sim.Sim(path).trading_days())
+    print(json.dumps({"ok": True, "run": args.name, "dir": str(path),
+                      "start": start, "end": end, "trading_days": days,
+                      "universe_at_start": f"{available}/{len(index['symbols'])}",
+                      "starting_equity": args.equity, "model": args.model,
+                      "rules_from": args.rules_from,
+                      "pre_cutoff": start < KNOWLEDGE_CUTOFF,
+                      "weekly_review": config["weekly_review"]}, indent=2))
+
+
+def load_sim():
+    load_etoro()
+    import sim
+    return sim
+
+
+# ----------------------------------------------------------------------- the loop
+
+def etoro_cmd(path, argv, env):
+    return subprocess.run([str(BIN / "etoro"), *argv], cwd=path, env=env,
+                          capture_output=True, text=True)
+
+
+def sim_env(path):
+    env = dict(os.environ)
+    env["ETORO_SIM_DIR"] = str(path)
+    env["ETORO_DATA_DIR"] = str(path / "data")
+    env["ETORO_HISTORY_DIR"] = str(HISTORY)
+    # A backtest must never be able to reach the live account, whatever the agent tries.
+    env.pop("ETORO_USER_KEY", None)
+    return env
+
+
+def daily_prompt(sim, day, day_no, total, run_id, pending):
+    base = (REPO / "prompts" / "sim-day.md").read_text()
+    grades = ""
+    if pending:
+        lines = []
+        for rec in pending:
+            lines.append(
+                f"  - position {rec['position_id']} {rec['symbol']} "
+                f"{rec['direction']} closed {rec['closed_date']} at {rec['exit_rate']} "
+                f"({rec['exit_reason']}): {rec['outcome_r']:+.2f}R "
+                f"({rec['outcome_usd']:+.2f} USD), held {rec['bars_held']} sessions, "
+                f"MAE {rec['mae_r']:+.2f}R / MFE {rec['mfe_r']:+.2f}R")
+        grades = ("\n**Closed since your last cycle — grade every one of these first:**\n"
+                  + "\n".join(lines) + "\n")
+    port = sim.portfolio()
+    return f"""{base}
+{grades}
+---
+## This session
+
+- Simulated date: **{day}** (session {day_no} of {total} in this backtest)
+- Your run_id: `{run_id}`
+- Equity ${port['equity']:,.2f} | cash ${port['cash']:,.2f} | {port['open_positions']} open positions
+- Position size at 2% of equity is **${port['equity'] * 0.02:,.0f}**
+- Working directory is this backtest's sandbox: `strategy/rules.md`, `data/` and
+  `strategy/postmortems/` here are yours, isolated from the live bot.
+
+Pass `--run-id {run_id}` to every `bin/etoro log-event` and put `"run_id": "{run_id}"`
+in every trade record.
+"""
+
+
+def weekly_prompt(sim, run_id):
+    return f"""{(REPO / "prompts" / "weekly.md").read_text()}
+
+---
+## This review
+
+This is a **backtest** review at simulated date **{sim.date}**. Markets in this
+simulation are closed for the week; place no trades in this cycle.
+
+- Your run_id: `{run_id}`
+- `strategy/rules.md` and `strategy/hypotheses.md` in this directory are the files to
+  edit. They are loaded into every subsequent simulated session, so what you write here
+  is exactly what changes the rest of this run's behaviour.
+- Everything the tier table says about sample size still applies. A backtest produces
+  trades quickly, which makes it *easier*, not harder, to fool yourself into promoting
+  a rule on 6 trades. Do not.
+"""
+
+
+def run_agent(path, prompt, model, log_path, timeout):
+    """One headless Claude Code run inside the sandbox.
+
+    Two things are taken away from it rather than merely discouraged:
+
+      * **The eToro MCP server.** An allowlist that omits the MCP tools still leaves the
+        server connected and the tools listed — verified by reading a run's own init
+        event, where `execute-write` was present and the server "connected". A backtest
+        that can reach `execute-write` can place a real order on the demo account while
+        believing it is simulating. `--strict-mcp-config` with an empty config is the
+        only version of this that is structural rather than aspirational.
+      * **WebSearch and WebFetch.** Both are lookahead: they return today's information
+        about a date the simulation has not reached.
+    """
+    cmd = [
+        "claude", "-p", prompt, "--model", model,
+        "--permission-mode", "acceptEdits",
+        "--allowedTools", "Bash,Read,Write,Edit,Glob,Grep",
+        "--disallowedTools", "WebSearch,WebFetch",
+        "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+        "--output-format", "stream-json", "--verbose",
+    ]
+    with log_path.open("a") as log:
+        try:
+            proc = subprocess.run(cmd, cwd=path, env=sim_env(path), stdout=log,
+                                  stderr=subprocess.STDOUT, timeout=timeout)
+            code = proc.returncode
+        except subprocess.TimeoutExpired:
+            log.write(f'\n{{"error": "agent timed out after {timeout}s"}}\n')
+            return 124, f"timed out after {timeout}s"
+    # A non-zero exit says something went wrong; the result event says what. Worth
+    # surfacing, because the two failures seen in practice — hitting a spend limit and
+    # timing out — look identical from the exit code and need opposite responses.
+    detail = ""
+    for line in log_path.read_text().splitlines()[::-1]:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if event.get("type") == "result":
+            if event.get("is_error"):
+                detail = (event.get("result") or "unknown error")[:200]
+                code = code or 1
+            break
+    return code, detail
+
+
+def policy_momentum(sim, seed=None):
+    """The control the agent has to beat.
+
+    Rank by 21-session return, require price above the 20-day SMA, take the top name,
+    2% of equity, -8% stop and +15% target. No judgement, no thesis, no learning. If a
+    run of the agent cannot beat this over the same window with the same costs, the
+    reasoning is not paying for itself.
+    """
+    etoro = load_etoro()
+    while len(sim.state["positions"]) < 5:
+        if sim.state["entries_by_date"].get(sim.date, 0) >= 3:
+            return
+        held = {p["symbol"] for p in sim.state["positions"]}
+        ranked = []
+        for symbol, meta in sim.history.index()["symbols"].items():
+            if meta.get("asset_class") == "crypto" or symbol in held:
+                continue
+            if not sim.tradable(symbol):
+                continue
+            candles = sim.visible(symbol)
+            if len(candles) < 25:
+                continue
+            closes = [c["c"] for c in candles]
+            price = sim.price(symbol)
+            sma20 = sum(closes[-20:]) / 20
+            if price <= sma20:
+                continue
+            ranked.append((closes[-1] / closes[-22] - 1, symbol, price))
+        if not ranked:
+            return
+        ranked.sort(reverse=True)
+        _, symbol, price = ranked[0]
+        amount = round(sim.equity() * 0.02, 2)
+        try:
+            fill = sim.open_position({
+                "action": "open", "transaction": "buy", "symbol": symbol,
+                "settlementType": "cfd", "orderType": "mkt", "leverage": 2,
+                "amount": amount, "orderCurrency": "usd",
+                "stopLossRate": round(price * 0.92, 4),
+                "takeProfitRate": round(price * 1.15, 4)})
+        except SystemExit:
+            return
+        etoro.append_jsonl("trades.jsonl", {
+            "ts": fill["filled_at"], "position_id": fill["position_id"],
+            "order_id": fill["order_id"], "run_id": f"momentum-{sim.date}",
+            "symbol": symbol, "instrument_id": fill["instrument_id"],
+            "asset_class": "stock", "direction": "long", "status": "open",
+            "opened_at": f"{sim.date}T13:30:00Z", "setup": "momentum",
+            "signals": ["above_sma20", "top_21d_return"],
+            "thesis": "Highest 21-session return in the universe, above its 20-day SMA.",
+            "invalidation": "An 8% drawdown from entry.", "conviction": 3,
+            "expected_hold_days": 10, "expected_move_pct": 15.0,
+            "entry_rate": fill["filled_at"], "stop": fill["stop_loss"],
+            "target": fill["take_profit"], "amount": amount, "leverage": 2,
+            "risk_r": fill["risk_usd"], "rules_applied": []})
+
+
+def grade_mechanically(sim, exits):
+    """Close out the baseline's trades without an agent.
+
+    Deliberately crude: outcome and reason come from the broker, `thesis_correct` is
+    just the sign of the result. It produces a stats.json shaped like the agent's so the
+    two can be compared, and nothing more — the baseline has no judgement to grade.
+    """
+    etoro = load_etoro()
+    for rec in exits:
+        etoro.append_jsonl("trades.jsonl", {
+            **rec, "status": "closed", "run_id": f"momentum-{sim.date}",
+            "thesis_correct": rec["outcome_r"] > 0,
+            "error_category": "none" if rec["outcome_r"] > 0 else "thesis_wrong",
+            "lesson": "Mechanical baseline: no judgement to grade."})
+
+
+def cmd_run(args):
+    sim_module = load_sim()
+    path = run_dir(args.name)
+    config = json.loads((path / "config.json").read_text())
+    env = sim_env(path)
+    # The baseline policy writes trade records from *this* process rather than through a
+    # subprocess, and bin/etoro resolves its data directory once at import. Without this
+    # the momentum control would append to the live data/trades.jsonl.
+    load_etoro().DATA = path / "data"
+    sim = sim_module.Sim(path)
+    days = sim.trading_days()
+    start_index = sim.state.get("day_index", 0)
+    if start_index >= len(days):
+        die(f"run {args.name!r} is already finished ({len(days)} sessions)")
+    todo = days[start_index:]
+    if args.days:
+        todo = todo[:args.days]
+
+    print(f"{args.name}: {len(todo)} sessions, {todo[0]} -> {todo[-1]}, "
+          f"agent={args.agent}, model={config['model']}", file=sys.stderr)
+
+    failures = 0
+    for offset, day in enumerate(todo):
+        day_no = start_index + offset + 1
+        sim = sim_module.Sim(path)          # reload: the agent's subprocesses write state
+        sim.set_date(day)
+        sim.save()
+
+        pending = sim.state.get("pending_grades", [])
+        (path / "data" / "pending_grades.json").write_text(
+            json.dumps(pending, indent=2, default=str) + "\n")
+
+        etoro_cmd(path, ["snapshot"], env)
+        etoro_cmd(path, ["mark"], env)
+        etoro_cmd(path, ["benchmark"], env)
+
+        run_id = f"sim-{day}"
+        log_path = path / "logs" / f"{day}.jsonl"
+        started = time.time()
+
+        code, detail = 0, ""
+        if args.agent == "claude":
+            prompt = daily_prompt(sim, day, day_no, len(days), run_id, pending)
+            code, detail = run_agent(path, prompt, config["model"], log_path, args.timeout)
+        elif args.agent == "momentum":
+            grade_mechanically(sim, pending)
+            policy_momentum(sim)
+
+        sim = sim_module.Sim(path)          # reload again before touching the bar
+        sim.set_date(day)
+        if code == 0:
+            # Grades are consumed once the agent has had its cycle, whether or not it
+            # wrote them. An ungraded exit is itself a finding, and `bin/etoro stats`
+            # will show it as an unlabelled error category.
+            sim.state["pending_grades"] = []
+        # A session that never ran is not a session that declined to grade. Requeue, so a
+        # transient failure costs one day of decisions rather than silently deleting the
+        # trade records the whole run exists to produce.
+        failures = failures + 1 if code else 0
+        sim.state.setdefault("failed_sessions", [])
+        if code:
+            sim.state["failed_sessions"].append({"date": day, "exit_code": code,
+                                                 "error": detail})
+        exits = sim.resolve_day()
+
+        equity = sim.close_equity()
+        spy = sim.history.candle_on("SPY", day)
+        with (path / "equity.jsonl").open("a") as fh:
+            fh.write(json.dumps({
+                "date": day, "equity": equity, "cash": round(sim.state["cash"], 2),
+                "open_positions": len(sim.state["positions"]),
+                "closed_total": len(sim.state["closed"]),
+                "spy": spy["c"] if spy else None}) + "\n")
+
+        sim.state["day_index"] = day_no
+        sim.save()
+        etoro_cmd(path, ["stats", "--quiet"], env)
+
+        opened = sim.state["entries_by_date"].get(day, 0)
+        print(f"  {day}  eq ${equity:>11,.2f}  pos {len(sim.state['positions'])}  "
+              f"+{opened} -{len(exits)}  closed {len(sim.state['closed'])}  "
+              f"{time.time() - started:.0f}s"
+              + ("" if code == 0 else f"  AGENT FAILED exit={code} {detail}"),
+              file=sys.stderr)
+
+        # Failing repeatedly means something environmental — a spend limit, an expired
+        # login, a wedged tool. Grinding through the remaining sessions would produce a
+        # run that looks complete and contains nothing.
+        if failures >= 3:
+            sim.save()
+            die(f"aborting: {failures} consecutive failed sessions. Last error: {detail}\n"
+                f"Fix the cause and re-run `bin/backtest run {args.name}` — it resumes "
+                f"from session {day_no + 1}.")
+
+        # A weekly review on the last session of each week, which is where the corpus
+        # actually turns into rules. This is the learning step; the day loop only
+        # generates its raw material.
+        is_last_of_week = (day == days[-1] or
+                           _week(day) != _week(days[min(day_no, len(days) - 1)]))
+        if (args.agent == "claude" and config.get("weekly_review") and is_last_of_week
+                and code == 0):
+            print(f"  {day}  weekly review...", file=sys.stderr)
+            run_agent(path, weekly_prompt(sim, f"sim-weekly-{day}"),
+                      args.review_model or "opus",
+                      path / "logs" / f"{day}-weekly.jsonl", args.timeout)
+
+    print(json.dumps(summarise(path), indent=2))
+
+
+def _week(day):
+    return datetime.strptime(day, "%Y-%m-%d").isocalendar()[:2]
+
+
+# -------------------------------------------------------------------------- report
+
+def summarise(path):
+    config = json.loads((path / "config.json").read_text())
+    state = json.loads((path / "state.json").read_text())
+    curve = [json.loads(line) for line in (path / "equity.jsonl").read_text().splitlines()
+             if line.strip()] if (path / "equity.jsonl").exists() else []
+    start_equity = config["starting_equity"]
+    equity = curve[-1]["equity"] if curve else start_equity
+
+    peak, drawdown = start_equity, 0.0
+    for point in curve:
+        peak = max(peak, point["equity"])
+        drawdown = max(drawdown, (peak - point["equity"]) / peak * 100)
+
+    closed = state["closed"]
+    rs = [c["outcome_r"] for c in closed]
+    wins = [r for r in rs if r > 0]
+    losses = [r for r in rs if r <= 0]
+
+    spy = [p["spy"] for p in curve if p.get("spy")]
+    reasons = {}
+    for rec in closed:
+        reasons[rec["exit_reason"]] = reasons.get(rec["exit_reason"], 0) + 1
+
+    failed = state.get("failed_sessions", [])
+    return {
+        "run": config["name"],
+        "window": f"{config['start']} -> {config['end']}",
+        "sessions_run": state.get("day_index", 0),
+        # Loud on purpose. A run with failed sessions has holes in its corpus, and every
+        # number below it is computed over fewer decisions than the window implies.
+        "failed_sessions": ({"count": len(failed), "detail": failed[-3:]} if failed
+                            else None),
+        "equity": {
+            "start": start_equity, "end": equity,
+            "return_pct": round((equity / start_equity - 1) * 100, 2),
+            "max_drawdown_pct": round(drawdown, 2),
+            "spy_return_pct": round((spy[-1] / spy[0] - 1) * 100, 2) if len(spy) > 1 else None,
+        },
+        "trades": {
+            "closed": len(closed), "still_open": len(state["positions"]),
+            "win_rate": round(len(wins) / len(rs), 3) if rs else None,
+            "expectancy_r": round(statistics.mean(rs), 3) if rs else None,
+            "total_r": round(sum(rs), 2) if rs else None,
+            "avg_win_r": round(statistics.mean(wins), 3) if wins else None,
+            "avg_loss_r": round(statistics.mean(losses), 3) if losses else None,
+            "profit_factor": (round(sum(wins) / abs(sum(losses)), 2)
+                              if losses and sum(losses) else None),
+            "fees_usd": round(sum(c["fees_usd"] for c in closed), 2),
+            "exit_reasons": reasons,
+        },
+        "expectancy_halves_r": halves(closed),
+    }
+
+
+def halves(closed):
+    """First half of the run versus the second.
+
+    The single number this whole exercise is for: did the trades get better as the rules
+    accumulated? It is confounded by market regime — the second half is a different
+    market, not just a wiser agent — so treat a gap here as a reason to run the frozen
+    rules over a fresh window, not as proof.
+    """
+    rs = [c["outcome_r"] for c in sorted(closed, key=lambda c: c["closed_date"])]
+    if len(rs) < 8:
+        return {"note": f"only {len(rs)} closed trades — too few to split"}
+    mid = len(rs) // 2
+    return {"first_half_r": round(statistics.mean(rs[:mid]), 3),
+            "second_half_r": round(statistics.mean(rs[mid:]), 3),
+            "n_per_half": [mid, len(rs) - mid]}
+
+
+def cmd_report(args):
+    path = run_dir(args.name)
+    report = summarise(path)
+    stats_path = path / "data" / "stats.json"
+    if stats_path.exists():
+        stats = json.loads(stats_path.read_text())
+        report["error_categories"] = stats.get("error_categories", {})
+        report["by_setup"] = {k: {"n": v["n"], "expectancy_r": v["expectancy_r"],
+                                  "tier": v["tier"]}
+                              for k, v in (stats.get("by_setup") or {}).items() if v}
+        report["stop_and_exit_quality"] = stats.get("stop_and_exit_quality")
+    rules = path / "strategy" / "rules.md"
+    if rules.exists():
+        report["rules_written"] = rules.read_text().count("### R-")
+    if args.vs:
+        report["comparison"] = {args.name: report["trades"],
+                                args.vs: summarise(run_dir(args.vs))["trades"]}
+    print(json.dumps(report, indent=2))
+
+
+def cmd_list(args):
+    if not RUNS.exists():
+        print(json.dumps({"runs": []}, indent=2))
+        return
+    out = []
+    for path in sorted(RUNS.iterdir()):
+        if not (path / "config.json").exists():
+            continue
+        config = json.loads((path / "config.json").read_text())
+        state = json.loads((path / "state.json").read_text())
+        out.append({"name": config["name"], "window": f"{config['start']} -> {config['end']}",
+                    "sessions_run": state.get("day_index", 0),
+                    "closed_trades": len(state["closed"]),
+                    "rules_from": config.get("rules_from")})
+    print(json.dumps({"runs": out}, indent=2))
+
+
+def cmd_promote(args):
+    """Copy a finished run's learned rules into the live repo — the one point where a
+    backtest is allowed to touch production, and it is deliberately a manual step."""
+    path = run_dir(args.name)
+    for name in ("rules.md", "hypotheses.md"):
+        source, dest = path / "strategy" / name, REPO / "strategy" / name
+        if args.dry_run:
+            print(f"--- would copy {source} -> {dest}")
+            print(source.read_text())
+            continue
+        backup = dest.with_suffix(f".md.bak-{datetime.now().strftime('%Y%m%d%H%M%S')}")
+        shutil.copy(dest, backup)
+        shutil.copy(source, dest)
+        print(f"copied {source} -> {dest}  (previous kept at {backup.name})")
+    if not args.dry_run:
+        print("\nReview `git diff strategy/` before committing. These rules were learned "
+              "on simulated fills over a survivorship-biased universe.")
+
+
+# ---------------------------------------------------------------------------- main
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="backtest", description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("fetch", help="cache daily candles for the universe")
+    p.add_argument("--count", type=int, default=1001,
+                   help="candles per symbol (API caps at 1001, ~4 years)")
+    p.add_argument("--symbols", help="comma-separated subset")
+    p.add_argument("--refresh", action="store_true", help="re-fetch symbols already cached")
+    p.set_defaults(func=cmd_fetch)
+
+    p = sub.add_parser("init", help="create a backtest run")
+    p.add_argument("name")
+    p.add_argument("--start", help=f"YYYY-MM-DD (default: {KNOWLEDGE_CUTOFF})")
+    p.add_argument("--end", help="YYYY-MM-DD (default: last cached candle)")
+    p.add_argument("--equity", type=float, default=101000.0)
+    p.add_argument("--model", default="sonnet")
+    p.add_argument("--rules-from", help="start from another run's learned rules.md")
+    p.add_argument("--freeze-rules", action="store_true",
+                   help="no weekly review — rules stay fixed (use for the test window)")
+    p.add_argument("--allow-pre-cutoff", action="store_true",
+                   help="permit a window the model may remember")
+    p.add_argument("--force", action="store_true", help="recreate an existing run")
+    p.set_defaults(func=cmd_init)
+
+    p = sub.add_parser("run", help="replay sessions")
+    p.add_argument("name")
+    p.add_argument("--days", type=int, help="stop after N sessions (resumes where it left off)")
+    p.add_argument("--agent", default="claude", choices=["claude", "momentum", "none"],
+                   help="claude: the agent. momentum: the deterministic control. none: hold.")
+    p.add_argument("--timeout", type=int, default=900, help="seconds per agent cycle")
+    p.add_argument("--review-model", help="model for the weekly review (default: opus)")
+    p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("report", help="results for a run")
+    p.add_argument("name")
+    p.add_argument("--vs", help="another run to compare against")
+    p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("list", help="all runs")
+    p.set_defaults(func=cmd_list)
+
+    p = sub.add_parser("promote", help="copy a run's learned rules into the live repo")
+    p.add_argument("name")
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(func=cmd_promote)
+
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

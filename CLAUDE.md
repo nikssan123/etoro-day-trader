@@ -156,6 +156,12 @@ Read `strategy/rules.md`. Apply every rule marked `established` — those may ve
 marked `provisional` may adjust your ranking and sizing but may **not** veto. Note the ids of
 rules you applied.
 
+Some rules there were learned in simulation (`bin/backtest`, replayed on historical daily bars)
+rather than from live fills. They are marked, and they are still rules — apply them the same
+way. But a simulated cohort earns slightly less trust than a live one: modelled fills, a
+survivorship-biased universe, no intraday sequencing. Where a simulated rule and live evidence
+disagree, the live evidence wins.
+
 ### On every entry — no position opens without a tagged, falsifiable thesis
 
 ```bash

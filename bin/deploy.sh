@@ -272,7 +272,10 @@ fi
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 if [[ "$DRY" != 1 ]]; then
     mkdir -p .deploy-backups
-    tar czf ".deploy-backups/state-$STAMP.tgz" data strategy 2>/dev/null || true
+    # data/history is the backtest candle cache — tens of MB, gitignored, and re-fetchable
+    # from the API. Backing it up ten times over would dwarf the state it exists to protect.
+    tar czf ".deploy-backups/state-$STAMP.tgz" --exclude='data/history' data strategy \
+        2>/dev/null || true
     # Keep ten. These are ~100 KB each; the point is a cheap undo, not an archive.
     ls -1t .deploy-backups/state-*.tgz 2>/dev/null | tail -n +11 | xargs -r rm -f
     say "backed up data/ + strategy/ to .deploy-backups/state-$STAMP.tgz"

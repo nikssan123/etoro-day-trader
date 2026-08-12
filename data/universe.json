@@ -1,13 +1,8 @@
 {
-  "built_at": "2026-08-05T12:37:35Z",
+  "built_at": "2026-08-12T14:30:53Z",
   "count": 161,
   "missing": [
-    "ADI",
-    "CVX(bad-data)",
-    "T(bad-data)",
-    "SQ",
-    "MATIC",
-    "SHIB"
+    "CVX(bad-data)"
   ],
   "instruments": [
     {
@@ -15,10 +10,10 @@
       "name": "Apple",
       "instrument_id": 1001,
       "asset_class": "stock",
-      "price": 308.57,
-      "daily_pct": -0.2618139504816084,
-      "weekly_pct": -0.11006442005762196,
-      "monthly_pct": -0.11006442005762196,
+      "price": 302.51,
+      "daily_pct": -0.7871175100849431,
+      "weekly_pct": -3.4532282258321896,
+      "monthly_pct": -2.0718008481434724,
       "tradable": true
     },
     {
@@ -26,10 +21,10 @@
       "name": "Microsoft",
       "instrument_id": 1004,
       "asset_class": "stock",
-      "price": 496.84,
-      "daily_pct": 0.8177593798827134,
-      "weekly_pct": 6.911688758822517,
-      "monthly_pct": 6.911688758822517,
+      "price": 496.19,
+      "daily_pct": -1.5124749409499614,
+      "weekly_pct": -0.760015200304006,
+      "monthly_pct": 6.771819590290928,
       "tradable": true
     },
     {
@@ -37,10 +32,10 @@
       "name": "NVIDIA Corporation",
       "instrument_id": 1137,
       "asset_class": "stock",
-      "price": 215.09,
-      "daily_pct": 1.486269698971407,
-      "weekly_pct": 7.14321295143213,
-      "monthly_pct": 7.14321295143213,
+      "price": 224.49,
+      "daily_pct": 3.213793103448276,
+      "weekly_pct": 0.23664940167887122,
+      "monthly_pct": 11.825653798256537,
       "tradable": true
     },
     {
@@ -48,10 +43,10 @@
       "name": "Alphabet",
       "instrument_id": 1002,
       "asset_class": "stock",
-      "price": 379.8,
-      "daily_pct": 1.1855601438657253,
-      "weekly_pct": 6.490957521379504,
-      "monthly_pct": 6.490957521379504,
+      "price": 341.86,
+      "daily_pct": -0.3323615160349854,
+      "weekly_pct": -3.284578606388095,
+      "monthly_pct": -4.146922753399692,
       "tradable": true
     },
     {
@@ -59,10 +54,10 @@
       "name": "Amazon.com Inc",
       "instrument_id": 1005,
       "asset_class": "stock",
-      "price": 281.65,
-      "daily_pct": 1.5247638958979166,
-      "weekly_pct": 3.707931364607114,
-      "monthly_pct": 3.707931364607114,
+      "price": 270.02,
+      "daily_pct": -0.8263855731443053,
+      "weekly_pct": -1.6248907024191197,
+      "monthly_pct": -0.5744163782310922,
       "tradable": true
     },
     {
@@ -70,10 +65,10 @@
       "name": "Meta Platforms Inc",
       "instrument_id": 1003,
       "asset_class": "stock",
-      "price": 599.31,
-      "daily_pct": 1.933870803143178,
-      "weekly_pct": 7.6520989384059925,
-      "monthly_pct": 7.6520989384059925,
+      "price": 588,
+      "daily_pct": -1.856055548137268,
+      "weekly_pct": -0.692450599560885,
+      "monthly_pct": 5.620520558279894,
       "tradable": true
     },
     {
@@ -81,10 +76,10 @@
       "name": "Broadcom Inc",
       "instrument_id": 4236,
       "asset_class": "stock",
-      "price": 415.26,
-      "daily_pct": -0.6935144442318729,
-      "weekly_pct": 6.673859432799014,
-      "monthly_pct": 6.673859432799014,
+      "price": 423.43,
+      "daily_pct": 1.7664872139973082,
+      "weekly_pct": -1.0122498597344305,
+      "monthly_pct": 8.772605836415947,
       "tradable": true
     },
     {
@@ -92,10 +87,10 @@
       "name": "Tesla Motors, Inc.",
       "instrument_id": 1111,
       "asset_class": "stock",
-      "price": 324.34,
-      "daily_pct": -0.919505116847411,
-      "weekly_pct": 4.21901609845442,
-      "monthly_pct": 4.21901609845442,
+      "price": 326.27,
+      "daily_pct": -1.9650851837384693,
+      "weekly_pct": -0.7030251384746485,
+      "monthly_pct": 4.839176119019312,
       "tradable": true
     },
     {
@@ -103,10 +98,10 @@
       "name": "Oracle Corporation",
       "instrument_id": 1135,
       "asset_class": "stock",
-      "price": 146,
-      "daily_pct": 0.17839989021545216,
-      "weekly_pct": 12.420112420112421,
-      "monthly_pct": 12.420112420112421,
+      "price": 148.77,
+      "daily_pct": 2.2614792411328017,
+      "weekly_pct": 1.1903142429601414,
+      "monthly_pct": 14.553014553014552,
       "tradable": true
     },
     {
@@ -114,10 +109,10 @@
       "name": "Salesforce Inc",
       "instrument_id": 1839,
       "asset_class": "stock",
-      "price": 193.01,
-      "daily_pct": 1.0576469972249856,
-      "weekly_pct": 4.885338550157591,
-      "monthly_pct": 4.885338550157591,
+      "price": 192.26,
+      "daily_pct": -2.6383754494353573,
+      "weekly_pct": -0.24904015772543323,
+      "monthly_pct": 4.477774154983154,
       "tradable": true
     },
     {
@@ -125,10 +120,10 @@
       "name": "Advanced Micro Devices Inc",
       "instrument_id": 1832,
       "asset_class": "stock",
-      "price": 474.5,
-      "daily_pct": -8.500134983994755,
-      "weekly_pct": -0.3465294550036753,
-      "monthly_pct": -0.3465294550036753,
+      "price": 490.66,
+      "daily_pct": 3.4449316916849386,
+      "weekly_pct": 1.510261502813638,
+      "monthly_pct": 3.047359025517169,
       "tradable": true
     },
     {
@@ -136,10 +131,10 @@
       "name": "Adobe Systems Inc",
       "instrument_id": 1126,
       "asset_class": "stock",
-      "price": 261.42,
-      "daily_pct": 1.5262728649656296,
-      "weekly_pct": 4.396789265604409,
-      "monthly_pct": 4.396789265604409,
+      "price": 256.28,
+      "daily_pct": -2.8174889082704486,
+      "weekly_pct": -3.3671430187398665,
+      "monthly_pct": 2.344155584840861,
       "tradable": true
     },
     {
@@ -147,10 +142,10 @@
       "name": "Netflix, Inc.",
       "instrument_id": 1127,
       "asset_class": "stock",
-      "price": 74.76,
-      "daily_pct": 1.6175071360608944,
-      "weekly_pct": 4.253242225631014,
-      "monthly_pct": 4.253242225631014,
+      "price": 73.84,
+      "daily_pct": -1.2702232918839418,
+      "weekly_pct": -0.4046398705152414,
+      "monthly_pct": 2.9702970297029703,
       "tradable": true
     },
     {
@@ -158,10 +153,10 @@
       "name": "Intel",
       "instrument_id": 1021,
       "asset_class": "stock",
-      "price": 98.14,
-      "daily_pct": -2.696807455879437,
-      "weekly_pct": 8.802660753880266,
-      "monthly_pct": 8.802660753880266,
+      "price": 101.09,
+      "daily_pct": 3.459216047487463,
+      "weekly_pct": -0.5509099852434826,
+      "monthly_pct": 12.073170731707316,
       "tradable": true
     },
     {
@@ -169,10 +164,10 @@
       "name": "Cisco Systems Inc",
       "instrument_id": 1013,
       "asset_class": "stock",
-      "price": 123.73,
-      "daily_pct": 1.6346311812058485,
-      "weekly_pct": 6.67298905078024,
-      "monthly_pct": 6.67298905078024,
+      "price": 123.51,
+      "daily_pct": 2.557502283484182,
+      "weekly_pct": 1.7129210244585358,
+      "monthly_pct": 6.48331752737305,
       "tradable": true
     },
     {
@@ -180,10 +175,10 @@
       "name": "Qualcomm Inc",
       "instrument_id": 1485,
       "asset_class": "stock",
-      "price": 160.4,
-      "daily_pct": -1.3954632077211533,
-      "weekly_pct": 8.664724612153648,
-      "monthly_pct": 8.664724612153648,
+      "price": 163.87,
+      "daily_pct": 0.7314974182444062,
+      "weekly_pct": -2.37698081734779,
+      "monthly_pct": 11.015513854074927,
       "tradable": true
     },
     {
@@ -191,10 +186,10 @@
       "name": "Texas Instruments Inc",
       "instrument_id": 1634,
       "asset_class": "stock",
-      "price": 280.01,
-      "daily_pct": -1.276310686457709,
-      "weekly_pct": 1.548560237905273,
-      "monthly_pct": 1.548560237905273,
+      "price": 282,
+      "daily_pct": 0.2702318304650832,
+      "weekly_pct": -1.4261744966442953,
+      "monthly_pct": 2.2702545876550375,
       "tradable": true
     },
     {
@@ -202,10 +197,10 @@
       "name": "Applied Materials Inc",
       "instrument_id": 1706,
       "asset_class": "stock",
-      "price": 539.24,
-      "daily_pct": -1.350115253741173,
-      "weekly_pct": 6.218606575137392,
-      "monthly_pct": 6.218606575137392,
+      "price": 549,
+      "daily_pct": 4.450067540571907,
+      "weekly_pct": 1.8288385206068924,
+      "monthly_pct": 8.141115291429472,
       "tradable": true
     },
     {
@@ -213,10 +208,10 @@
       "name": "Micron Technology, Inc.",
       "instrument_id": 1130,
       "asset_class": "stock",
-      "price": 877.81,
-      "daily_pct": -1.664668914604501,
-      "weekly_pct": 6.65589346682381,
-      "monthly_pct": 6.65589346682381,
+      "price": 924.12,
+      "daily_pct": 6.401694837194308,
+      "weekly_pct": 5.304420160215139,
+      "monthly_pct": 12.282662843395745,
       "tradable": true
     },
     {
@@ -224,10 +219,10 @@
       "name": "Lam Research Corp",
       "instrument_id": 1906,
       "asset_class": "stock",
-      "price": 314,
-      "daily_pct": -1.177063007490401,
-      "weekly_pct": 7.159920824517098,
-      "monthly_pct": 7.159920824517098,
+      "price": 326.1,
+      "daily_pct": 4.717253781188787,
+      "weekly_pct": 4.7374337562229005,
+      "monthly_pct": 11.289331786226196,
       "tradable": true
     },
     {
@@ -235,10 +230,10 @@
       "name": "KLA Corp",
       "instrument_id": 4317,
       "asset_class": "stock",
-      "price": 193.25,
-      "daily_pct": -1.1256075722691226,
-      "weekly_pct": 5.70506509134668,
-      "monthly_pct": 5.70506509134668,
+      "price": 207.01,
+      "daily_pct": 3.2623335162368434,
+      "weekly_pct": 4.492453687345414,
+      "monthly_pct": 13.231593917514495,
       "tradable": true
     },
     {
@@ -246,10 +241,10 @@
       "name": "Synopsys Inc",
       "instrument_id": 4329,
       "asset_class": "stock",
-      "price": 409,
-      "daily_pct": 1.2727182687069776,
-      "weekly_pct": 5.206296944130054,
-      "monthly_pct": 5.206296944130054,
+      "price": 412.73,
+      "daily_pct": 0.44291937407218124,
+      "weekly_pct": -0.7836726844395298,
+      "monthly_pct": 6.165757794011729,
       "tradable": true
     },
     {
@@ -257,10 +252,10 @@
       "name": "Cadence Design Systems Inc",
       "instrument_id": 4326,
       "asset_class": "stock",
-      "price": 344,
-      "daily_pct": 0.9923081439727556,
-      "weekly_pct": 1.1705193812128698,
-      "monthly_pct": 1.1705193812128698,
+      "price": 327.02,
+      "daily_pct": -0.15571092724330596,
+      "weekly_pct": -3.6021695554769484,
+      "monthly_pct": -3.8233045114993236,
       "tradable": true
     },
     {
@@ -268,10 +263,10 @@
       "name": "Intuit Inc",
       "instrument_id": 1914,
       "asset_class": "stock",
-      "price": 327,
-      "daily_pct": 1.0506798516687268,
-      "weekly_pct": 3.4580947258518684,
-      "monthly_pct": 3.4580947258518684,
+      "price": 330.46,
+      "daily_pct": -1.777434312210201,
+      "weekly_pct": 1.6018447348193696,
+      "monthly_pct": 4.552788939159047,
       "tradable": true
     },
     {
@@ -279,10 +274,10 @@
       "name": "ServiceNow Inc",
       "instrument_id": 4260,
       "asset_class": "stock",
-      "price": 119.99,
-      "daily_pct": 1.5659387167767056,
-      "weekly_pct": 7.875573136743684,
-      "monthly_pct": 7.875573136743684,
+      "price": 122.8,
+      "daily_pct": -3.7164811039673826,
+      "weekly_pct": -1.6655989750160154,
+      "monthly_pct": 10.401869999100962,
       "tradable": true
     },
     {
@@ -290,10 +285,10 @@
       "name": "Palo Alto Networks",
       "instrument_id": 4124,
       "asset_class": "stock",
-      "price": 377.61,
-      "daily_pct": 3.0763771359938854,
-      "weekly_pct": 13.796220956513878,
-      "monthly_pct": 13.796220956513878,
+      "price": 383.9,
+      "daily_pct": 0.026055237102657634,
+      "weekly_pct": 5.507612818116858,
+      "monthly_pct": 15.69176988216858,
       "tradable": true
     },
     {
@@ -301,10 +296,10 @@
       "name": "Crowdstrike Holdings",
       "instrument_id": 5506,
       "asset_class": "stock",
-      "price": 214.82,
-      "daily_pct": 1.7043840545402897,
-      "weekly_pct": 12.553704285863985,
-      "monthly_pct": 12.553704285863985,
+      "price": 223.18,
+      "daily_pct": 0.5768364127985579,
+      "weekly_pct": 4.085439791064267,
+      "monthly_pct": 16.93387823535576,
       "tradable": true
     },
     {
@@ -312,21 +307,21 @@
       "name": "Snowflake Inc.",
       "instrument_id": 7999,
       "asset_class": "stock",
-      "price": 316.77,
-      "daily_pct": 3.0045849185445324,
-      "weekly_pct": 8.009410801963993,
-      "monthly_pct": 8.009410801963993,
-      "tradable": false
+      "price": 338.65,
+      "daily_pct": 1.349733644580116,
+      "weekly_pct": 2.469061091107144,
+      "monthly_pct": 15.46985815602837,
+      "tradable": true
     },
     {
       "symbol": "DDOG",
       "name": "Datadog Inc",
       "instrument_id": 6414,
       "asset_class": "stock",
-      "price": 294.85,
-      "daily_pct": 2.325177858754121,
-      "weekly_pct": 10.030973616449602,
-      "monthly_pct": 10.030973616449602,
+      "price": 250.29,
+      "daily_pct": 1.4223194748358863,
+      "weekly_pct": 6.993545077587313,
+      "monthly_pct": -6.5977534798671496,
       "tradable": true
     },
     {
@@ -334,21 +329,21 @@
       "name": "Cloudflare",
       "instrument_id": 5712,
       "asset_class": "stock",
-      "price": 301.33,
-      "daily_pct": 6.574945179316686,
-      "weekly_pct": 8.011326976844218,
-      "monthly_pct": 8.011326976844218,
-      "tradable": false
+      "price": 318.11,
+      "daily_pct": 3.6290191223898103,
+      "weekly_pct": 5.941319479135445,
+      "monthly_pct": 14.02609506057782,
+      "tradable": true
     },
     {
       "symbol": "ZS",
       "name": "Zscaler Inc",
       "instrument_id": 4403,
       "asset_class": "stock",
-      "price": 165.35,
-      "daily_pct": 1.3049871339296655,
-      "weekly_pct": 9.35846560846561,
-      "monthly_pct": 9.35846560846561,
+      "price": 177.04,
+      "daily_pct": -0.8457014841781014,
+      "weekly_pct": 4.956129950201565,
+      "monthly_pct": 17.08994708994709,
       "tradable": true
     },
     {
@@ -356,10 +351,10 @@
       "name": "MongoDB Inc",
       "instrument_id": 4406,
       "asset_class": "stock",
-      "price": 387.6,
-      "daily_pct": 1.9892642879696874,
-      "weekly_pct": 14.851250444470784,
-      "monthly_pct": 14.851250444470784,
+      "price": 440.3,
+      "daily_pct": 0.2595864832862738,
+      "weekly_pct": 10.406218655967903,
+      "monthly_pct": 30.466990636482162,
       "tradable": true
     },
     {
@@ -367,10 +362,10 @@
       "name": "Walmart Inc.",
       "instrument_id": 1035,
       "asset_class": "stock",
-      "price": 112.49,
-      "daily_pct": 0.842671447781264,
-      "weekly_pct": 1.160071942446043,
-      "monthly_pct": 1.160071942446043,
+      "price": 114.81,
+      "daily_pct": 1.3685325799046442,
+      "weekly_pct": 2.6464014304872596,
+      "monthly_pct": 3.2464028776978417,
       "tradable": true
     },
     {
@@ -378,10 +373,10 @@
       "name": "Costco Wholesale Corp",
       "instrument_id": 1461,
       "asset_class": "stock",
-      "price": 952.56,
-      "daily_pct": 0.4969140686817534,
-      "weekly_pct": 0.07038628412946873,
-      "monthly_pct": 0.07038628412946873,
+      "price": 945.3,
+      "daily_pct": 0.10377838021009828,
+      "weekly_pct": -0.2658732670760271,
+      "monthly_pct": -0.6923068841988045,
       "tradable": true
     },
     {
@@ -389,10 +384,10 @@
       "name": "Home Depot Inc",
       "instrument_id": 1018,
       "asset_class": "stock",
-      "price": 348.25,
-      "daily_pct": 0.0028715828164484264,
-      "weekly_pct": 4.907217737076756,
-      "monthly_pct": 4.907217737076756,
+      "price": 345.53,
+      "daily_pct": -2.5248250959151433,
+      "weekly_pct": -2.8372982396940554,
+      "monthly_pct": 4.087841908663695,
       "tradable": true
     },
     {
@@ -400,10 +395,10 @@
       "name": "Lowe's Companies Inc",
       "instrument_id": 1474,
       "asset_class": "stock",
-      "price": 218.2,
-      "daily_pct": 0.055025678650036686,
-      "weekly_pct": 4.999759395601751,
-      "monthly_pct": 4.999759395601751,
+      "price": 216.03,
+      "daily_pct": -2.359322033898305,
+      "weekly_pct": -3.2773673606447282,
+      "monthly_pct": 3.9555363072036958,
       "tradable": true
     },
     {
@@ -411,10 +406,10 @@
       "name": "Target Corp",
       "instrument_id": 1490,
       "asset_class": "stock",
-      "price": 148.14,
-      "daily_pct": 0.020255215718047396,
-      "weekly_pct": 2.5261263755277183,
-      "monthly_pct": 2.5261263755277183,
+      "price": 152.3,
+      "daily_pct": 0.006566419331538512,
+      "weekly_pct": 1.736806947227789,
+      "monthly_pct": 5.405218354211364,
       "tradable": true
     },
     {
@@ -422,10 +417,10 @@
       "name": "NIKE",
       "instrument_id": 1042,
       "asset_class": "stock",
-      "price": 41.61,
-      "daily_pct": 0.1926318324103058,
-      "weekly_pct": -0.2397506593143131,
-      "monthly_pct": -0.2397506593143131,
+      "price": 40.68,
+      "daily_pct": -1.5488867376573088,
+      "weekly_pct": -2.446043165467626,
+      "monthly_pct": -2.469431790937425,
       "tradable": true
     },
     {
@@ -433,10 +428,10 @@
       "name": "Starbucks Corp",
       "instrument_id": 1142,
       "asset_class": "stock",
-      "price": 104.77,
-      "daily_pct": -0.1905306277984186,
-      "weekly_pct": -0.45605700712589076,
-      "monthly_pct": -0.45605700712589076,
+      "price": 106.71,
+      "daily_pct": 0.04687792987061691,
+      "weekly_pct": 1.070278461829892,
+      "monthly_pct": 1.3871733966745843,
       "tradable": true
     },
     {
@@ -444,10 +439,10 @@
       "name": "McDonald's",
       "instrument_id": 1025,
       "asset_class": "stock",
-      "price": 269.46,
-      "daily_pct": 0.41738093463516435,
-      "weekly_pct": -0.4360035471475022,
-      "monthly_pct": -0.4360035471475022,
+      "price": 272.31,
+      "daily_pct": -0.6711654203902973,
+      "weekly_pct": -0.7905858350335179,
+      "monthly_pct": 0.6170558675731599,
       "tradable": true
     },
     {
@@ -455,10 +450,10 @@
       "name": "Procter & Gamble Co",
       "instrument_id": 1029,
       "asset_class": "stock",
-      "price": 147.62,
-      "daily_pct": -0.2634957097493413,
-      "weekly_pct": 2.1662398781922625,
-      "monthly_pct": 2.1662398781922625,
+      "price": 144.05,
+      "daily_pct": -0.7988430548860271,
+      "weekly_pct": -1.19349749639893,
+      "monthly_pct": -0.3045193438992318,
       "tradable": true
     },
     {
@@ -466,10 +461,10 @@
       "name": "Coca-Cola",
       "instrument_id": 1024,
       "asset_class": "stock",
-      "price": 87,
-      "daily_pct": 0.5083179297597042,
-      "weekly_pct": -0.6735928758990752,
-      "monthly_pct": -0.6735928758990752,
+      "price": 86.29,
+      "daily_pct": -0.21970397779833487,
+      "weekly_pct": -0.8730614589316484,
+      "monthly_pct": -1.4841876926589794,
       "tradable": true
     },
     {
@@ -477,10 +472,10 @@
       "name": "PepsiCo",
       "instrument_id": 1043,
       "asset_class": "stock",
-      "price": 139.82,
-      "daily_pct": 0.5176132278936018,
-      "weekly_pct": 0.18629979936944682,
-      "monthly_pct": 0.18629979936944682,
+      "price": 136.99,
+      "daily_pct": -1.0259374322664547,
+      "weekly_pct": -1.460221550855992,
+      "monthly_pct": -1.8415018629979938,
       "tradable": true
     },
     {
@@ -488,10 +483,10 @@
       "name": "Philip Morris International Inc.",
       "instrument_id": 1482,
       "asset_class": "stock",
-      "price": 184.25,
-      "daily_pct": -1.4231448290621154,
-      "weekly_pct": -3.4430353212451523,
-      "monthly_pct": -3.4430353212451523,
+      "price": 185.51,
+      "daily_pct": -0.38126946622274727,
+      "weekly_pct": -2.141689085825816,
+      "monthly_pct": -2.782727177444712,
       "tradable": true
     },
     {
@@ -499,10 +494,10 @@
       "name": "Altria Group Inc",
       "instrument_id": 1583,
       "asset_class": "stock",
-      "price": 68.12,
-      "daily_pct": 0.07345379756133393,
-      "weekly_pct": -0.30733206497877946,
-      "monthly_pct": -0.30733206497877946,
+      "price": 64.9,
+      "daily_pct": -0.1999077348915885,
+      "weekly_pct": -5.047549378200439,
+      "monthly_pct": -5.019757061320065,
       "tradable": true
     },
     {
@@ -510,10 +505,10 @@
       "name": "Colgate-Palmolive",
       "instrument_id": 1050,
       "asset_class": "stock",
-      "price": 90.52,
-      "daily_pct": -2.172268453474549,
-      "weekly_pct": -0.8543263964950711,
-      "monthly_pct": -0.8543263964950711,
+      "price": 92.17,
+      "daily_pct": -0.1516628750947893,
+      "weekly_pct": -1.1793717165219255,
+      "monthly_pct": 0.9529025191675794,
       "tradable": true
     },
     {
@@ -521,10 +516,10 @@
       "name": "Kimberly-Clark Corp",
       "instrument_id": 1558,
       "asset_class": "stock",
-      "price": 110.49,
-      "daily_pct": -0.9680021511158914,
-      "weekly_pct": 1.0794986734973928,
-      "monthly_pct": 1.0794986734973928,
+      "price": 108.35,
+      "daily_pct": -0.20263424518743667,
+      "weekly_pct": -1.212618526622903,
+      "monthly_pct": -0.8782362089470314,
       "tradable": true
     },
     {
@@ -532,10 +527,10 @@
       "name": "General Mills Inc",
       "instrument_id": 1585,
       "asset_class": "stock",
-      "price": 36.16,
-      "daily_pct": -0.08289582757667864,
-      "weekly_pct": 1.1468531468531469,
-      "monthly_pct": 1.1468531468531469,
+      "price": 37.47,
+      "daily_pct": -1.212760348009491,
+      "weekly_pct": 1.5722417999457847,
+      "monthly_pct": 4.811188811188811,
       "tradable": true
     },
     {
@@ -543,10 +538,10 @@
       "name": "Estee Lauder Companies Inc",
       "instrument_id": 1665,
       "asset_class": "stock",
-      "price": 87.25,
-      "daily_pct": 0.3219500977348511,
-      "weekly_pct": 3.9928486293206196,
-      "monthly_pct": 3.9928486293206196,
+      "price": 86.91,
+      "daily_pct": -0.9911141490088858,
+      "weekly_pct": -1.6298811544991512,
+      "monthly_pct": 3.5876042908224077,
       "tradable": true
     },
     {
@@ -554,10 +549,10 @@
       "name": "Lululemon Athletica Inc",
       "instrument_id": 4309,
       "asset_class": "stock",
-      "price": 123,
-      "daily_pct": -0.0243842965130456,
-      "weekly_pct": 3.474383780600656,
-      "monthly_pct": 3.474383780600656,
+      "price": 123.02,
+      "daily_pct": -2.0619377438102062,
+      "weekly_pct": -4.32415616736662,
+      "monthly_pct": 3.491208883654412,
       "tradable": true
     },
     {
@@ -565,10 +560,10 @@
       "name": "Chipotle Mexican Grill Inc",
       "instrument_id": 1945,
       "asset_class": "stock",
-      "price": 34.42,
-      "daily_pct": 1.7740981667652276,
-      "weekly_pct": -7.522837184309511,
-      "monthly_pct": -7.522837184309511,
+      "price": 32.94,
+      "daily_pct": 2.9375,
+      "weekly_pct": 0.45745654162854527,
+      "monthly_pct": -11.499193981730253,
       "tradable": true
     },
     {
@@ -576,10 +571,10 @@
       "name": "Airbnb Inc",
       "instrument_id": 8047,
       "asset_class": "stock",
-      "price": 152.68,
-      "daily_pct": 1.8409818569903948,
-      "weekly_pct": 0.7655755015839493,
-      "monthly_pct": 0.7655755015839493,
+      "price": 180.35,
+      "daily_pct": -2.5029732944102063,
+      "weekly_pct": 1.2803953501432022,
+      "monthly_pct": 19.027191129883843,
       "tradable": true
     },
     {
@@ -587,10 +582,10 @@
       "name": "JPMorgan Chase & Co",
       "instrument_id": 1023,
       "asset_class": "stock",
-      "price": 358.7,
-      "daily_pct": 0.3300514656522712,
-      "weekly_pct": 1.9642400295630915,
-      "monthly_pct": 1.9642400295630915,
+      "price": 365.43,
+      "daily_pct": 0.9363606231355651,
+      "weekly_pct": 2.212463638397852,
+      "monthly_pct": 3.8773131697887946,
       "tradable": true
     },
     {
@@ -598,10 +593,10 @@
       "name": "Bank of America Corp",
       "instrument_id": 1011,
       "asset_class": "stock",
-      "price": 63.09,
-      "daily_pct": 0.302066772655008,
-      "weekly_pct": 1.8401937046004844,
-      "monthly_pct": 1.8401937046004844,
+      "price": 64.42,
+      "daily_pct": 0.65625,
+      "weekly_pct": 1.9787873990818428,
+      "monthly_pct": 3.9870863599677158,
       "tradable": true
     },
     {
@@ -609,10 +604,10 @@
       "name": "Wells Fargo & Co",
       "instrument_id": 1495,
       "asset_class": "stock",
-      "price": 88.51,
-      "daily_pct": 0.13576196402307952,
-      "weekly_pct": 2.3828802776171196,
-      "monthly_pct": 2.3828802776171196,
+      "price": 88.43,
+      "daily_pct": 1.1206403659233848,
+      "weekly_pct": 1.3524355300859598,
+      "monthly_pct": 2.290341237709659,
       "tradable": true
     },
     {
@@ -620,10 +615,10 @@
       "name": "Goldman Sachs Group Inc",
       "instrument_id": 1467,
       "asset_class": "stock",
-      "price": 1057.67,
-      "daily_pct": 0.44540257174875114,
-      "weekly_pct": 3.8580883363773837,
-      "monthly_pct": 3.8580883363773837,
+      "price": 1052.18,
+      "daily_pct": 1.7178874914202298,
+      "weekly_pct": 1.2091072613768625,
+      "monthly_pct": 3.318996838115438,
       "tradable": true
     },
     {
@@ -631,10 +626,10 @@
       "name": "Morgan Stanley",
       "instrument_id": 1976,
       "asset_class": "stock",
-      "price": 217.31,
-      "daily_pct": 0.1244010320678216,
-      "weekly_pct": 3.274403573804771,
-      "monthly_pct": 3.274403573804771,
+      "price": 220.26,
+      "daily_pct": 2.4131678058306596,
+      "weekly_pct": 1.8166689779503535,
+      "monthly_pct": 4.676361562589108,
       "tradable": true
     },
     {
@@ -642,10 +637,10 @@
       "name": "Citigroup",
       "instrument_id": 1037,
       "asset_class": "stock",
-      "price": 137.3,
-      "daily_pct": 0.3141667275516914,
-      "weekly_pct": 3.661759154397886,
-      "monthly_pct": 3.661759154397886,
+      "price": 138.53,
+      "daily_pct": 2.0328496722398173,
+      "weekly_pct": 2.6148148148148147,
+      "monthly_pct": 4.59041147602869,
       "tradable": true
     },
     {
@@ -653,10 +648,10 @@
       "name": "American Express CO",
       "instrument_id": 1009,
       "asset_class": "stock",
-      "price": 346.02,
-      "daily_pct": -0.1990135848403565,
-      "weekly_pct": 2.905576208178439,
-      "monthly_pct": 2.905576208178439,
+      "price": 340.62,
+      "daily_pct": -0.05574953786567296,
+      "weekly_pct": -0.08506643982282713,
+      "monthly_pct": 1.299628252788104,
       "tradable": true
     },
     {
@@ -664,10 +659,10 @@
       "name": "Visa",
       "instrument_id": 1046,
       "asset_class": "stock",
-      "price": 371.23,
-      "daily_pct": 0.443734949538678,
-      "weekly_pct": 1.3929478600497092,
-      "monthly_pct": 1.3929478600497092,
+      "price": 360.07,
+      "daily_pct": -0.7579516013450196,
+      "weekly_pct": -0.670344827586207,
+      "monthly_pct": -1.6551498101767133,
       "tradable": true
     },
     {
@@ -675,10 +670,10 @@
       "name": "Mastercard",
       "instrument_id": 1041,
       "asset_class": "stock",
-      "price": 571,
-      "daily_pct": -0.01751006828926633,
-      "weekly_pct": -0.3664281975222474,
-      "monthly_pct": -0.3664281975222474,
+      "price": 557.93,
+      "daily_pct": -0.6251781134226275,
+      "weekly_pct": -0.891731059596767,
+      "monthly_pct": -2.6470075030535685,
       "tradable": true
     },
     {
@@ -686,10 +681,10 @@
       "name": "PayPal Holdings",
       "instrument_id": 1484,
       "asset_class": "stock",
-      "price": 58.75,
-      "daily_pct": 0.358729074137342,
-      "weekly_pct": 2.691837091417584,
-      "monthly_pct": 2.691837091417584,
+      "price": 58.41,
+      "daily_pct": -1,
+      "weekly_pct": -1.1173184357541899,
+      "monthly_pct": 2.097535395909806,
       "tradable": true
     },
     {
@@ -697,10 +692,10 @@
       "name": "BlackRock Inc",
       "instrument_id": 1661,
       "asset_class": "stock",
-      "price": 1132,
-      "daily_pct": 0.07691423620627161,
-      "weekly_pct": 3.8160658113152173,
-      "monthly_pct": 3.8160658113152173,
+      "price": 1150.25,
+      "daily_pct": 0.12273249538665089,
+      "weekly_pct": 1.2196517040804653,
+      "monthly_pct": 5.489778886453471,
       "tradable": true
     },
     {
@@ -708,10 +703,10 @@
       "name": "Charles Schwab Corp",
       "instrument_id": 1802,
       "asset_class": "stock",
-      "price": 106.35,
-      "daily_pct": 0,
-      "weekly_pct": 1.0547320410490308,
-      "monthly_pct": 1.0547320410490308,
+      "price": 108.32,
+      "daily_pct": 0.5756731662024142,
+      "weekly_pct": 0.6691449814126395,
+      "monthly_pct": 2.9266438616495627,
       "tradable": true
     },
     {
@@ -719,10 +714,10 @@
       "name": "S&P Global Inc",
       "instrument_id": 1855,
       "asset_class": "stock",
-      "price": 414.75,
-      "daily_pct": 0.538142680532325,
-      "weekly_pct": 0.684582331949603,
-      "monthly_pct": 0.684582331949603,
+      "price": 407.87,
+      "daily_pct": -0.2006410726956862,
+      "weekly_pct": -0.07839486513633356,
+      "monthly_pct": -0.9856043502536839,
       "tradable": true
     },
     {
@@ -730,10 +725,10 @@
       "name": "Capital One Financial Corp",
       "instrument_id": 1460,
       "asset_class": "stock",
-      "price": 222,
-      "daily_pct": 0.0405569825604975,
-      "weekly_pct": 6.21501363571121,
-      "monthly_pct": 6.21501363571121,
+      "price": 220.08,
+      "daily_pct": 0.4243668720054757,
+      "weekly_pct": 1.0653930933137399,
+      "monthly_pct": 5.296397301564518,
       "tradable": true
     },
     {
@@ -741,10 +736,10 @@
       "name": "US Bancorp",
       "instrument_id": 1556,
       "asset_class": "stock",
-      "price": 63.95,
-      "daily_pct": -0.4359333644714308,
-      "weekly_pct": 1.4918266941755276,
-      "monthly_pct": 1.4918266941755276,
+      "price": 64.71,
+      "daily_pct": 0.653289780681288,
+      "weekly_pct": 1.2042539881138568,
+      "monthly_pct": 2.697984446913188,
       "tradable": true
     },
     {
@@ -752,10 +747,10 @@
       "name": "PNC Financial Services Group Inc",
       "instrument_id": 1600,
       "asset_class": "stock",
-      "price": 254.25,
-      "daily_pct": 0.04328322971590462,
-      "weekly_pct": 1.7529115139872733,
-      "monthly_pct": 1.7529115139872733,
+      "price": 255.09,
+      "daily_pct": 0.33827636392243243,
+      "weekly_pct": 1.0017421602787457,
+      "monthly_pct": 2.0890863248889424,
       "tradable": true
     },
     {
@@ -763,10 +758,10 @@
       "name": "UnitedHealth",
       "instrument_id": 1032,
       "asset_class": "stock",
-      "price": 408.2,
-      "daily_pct": 0.1594896331738437,
-      "weekly_pct": -1.4961389961389961,
-      "monthly_pct": -1.4961389961389961,
+      "price": 404.16,
+      "daily_pct": 0.4898182451080335,
+      "weekly_pct": -0.7173037240837182,
+      "monthly_pct": -2.471042471042471,
       "tradable": true
     },
     {
@@ -774,10 +769,10 @@
       "name": "Johnson & Johnson",
       "instrument_id": 1022,
       "asset_class": "stock",
-      "price": 255,
-      "daily_pct": 0.02745851802455576,
-      "weekly_pct": -0.5266237565827969,
-      "monthly_pct": -0.5266237565827969,
+      "price": 259.11,
+      "daily_pct": -0.26558891454965355,
+      "weekly_pct": -0.05014658231754359,
+      "monthly_pct": 1.0766530134581627,
       "tradable": true
     },
     {
@@ -785,10 +780,10 @@
       "name": "Eli Lilly & Co",
       "instrument_id": 1567,
       "asset_class": "stock",
-      "price": 1170,
-      "daily_pct": 4.8687795783737275,
-      "weekly_pct": 1.8418578740294558,
-      "monthly_pct": 1.8418578740294558,
+      "price": 1204.66,
+      "daily_pct": -0.8526608615496041,
+      "weekly_pct": 1.5981985477055942,
+      "monthly_pct": 4.858814108143867,
       "tradable": true
     },
     {
@@ -796,10 +791,10 @@
       "name": "Pfizer",
       "instrument_id": 1028,
       "asset_class": "stock",
-      "price": 25.4,
-      "daily_pct": -0.03935458480913026,
-      "weekly_pct": 1.5593762495002,
-      "monthly_pct": 1.5593762495002,
+      "price": 26.19,
+      "daily_pct": -1.6153268219383923,
+      "weekly_pct": -2.1300448430493275,
+      "monthly_pct": 4.718112754898041,
       "tradable": true
     },
     {
@@ -807,10 +802,10 @@
       "name": "Merck & Co.",
       "instrument_id": 1027,
       "asset_class": "stock",
-      "price": 128.88,
-      "daily_pct": 0.6875,
-      "weekly_pct": -1.0138248847926268,
-      "monthly_pct": -1.0138248847926268,
+      "price": 131.51,
+      "daily_pct": 0.8357613862904463,
+      "weekly_pct": 2.278736973090683,
+      "monthly_pct": 1.0061443932411673,
       "tradable": true
     },
     {
@@ -818,10 +813,10 @@
       "name": "AbbVie Inc",
       "instrument_id": 1452,
       "asset_class": "stock",
-      "price": 244.1,
-      "daily_pct": 0.12305168170631665,
-      "weekly_pct": -2.72575117557982,
-      "monthly_pct": -2.72575117557982,
+      "price": 249.1,
+      "daily_pct": -0.39585749130313086,
+      "weekly_pct": 1.2437002113477484,
+      "monthly_pct": -0.7332430062963258,
       "tradable": true
     },
     {
@@ -829,10 +824,10 @@
       "name": "Thermo Fisher Scientific Inc",
       "instrument_id": 1592,
       "asset_class": "stock",
-      "price": 557.77,
-      "daily_pct": -1.2359451084550686,
-      "weekly_pct": -2.8782866097858264,
-      "monthly_pct": -2.8782866097858264,
+      "price": 597.76,
+      "daily_pct": -1.1966942148760331,
+      "weekly_pct": 0.632996632996633,
+      "monthly_pct": 4.084973010621626,
       "tradable": true
     },
     {
@@ -840,10 +835,10 @@
       "name": "Arcblock",
       "instrument_id": 100594,
       "asset_class": "stock",
-      "price": 0.1861,
-      "daily_pct": 2.9883785279468733,
-      "weekly_pct": 5.319750990379173,
-      "monthly_pct": 5.319750990379173,
+      "price": 0.1773,
+      "daily_pct": 0.2828054298642534,
+      "weekly_pct": 1.1409013120365088,
+      "monthly_pct": 0.3395585738539898,
       "tradable": true
     },
     {
@@ -851,10 +846,10 @@
       "name": "Danaher Corp",
       "instrument_id": 1563,
       "asset_class": "stock",
-      "price": 193.13,
-      "daily_pct": -0.847109559503029,
-      "weekly_pct": -0.9488152631039081,
-      "monthly_pct": -0.9488152631039081,
+      "price": 204.42,
+      "daily_pct": -1.455842653297339,
+      "weekly_pct": -0.16604805626098848,
+      "monthly_pct": 4.8415222074058875,
       "tradable": true
     },
     {
@@ -862,10 +857,10 @@
       "name": "Bristol-Myers Squibb Co",
       "instrument_id": 1603,
       "asset_class": "stock",
-      "price": 64.35,
-      "daily_pct": -2.337228714524207,
-      "weekly_pct": -1.4699127239320164,
-      "monthly_pct": -1.4699127239320164,
+      "price": 63.51,
+      "daily_pct": -0.15720798616569723,
+      "weekly_pct": -1.8695920889987638,
+      "monthly_pct": -2.756086357372531,
       "tradable": true
     },
     {
@@ -873,10 +868,10 @@
       "name": "Amgen Inc",
       "instrument_id": 1143,
       "asset_class": "stock",
-      "price": 390.5,
-      "daily_pct": 0.1230706117634993,
-      "weekly_pct": 1.3864368054834355,
-      "monthly_pct": 1.3864368054834355,
+      "price": 413.43,
+      "daily_pct": -0.20999275887038377,
+      "weekly_pct": 0.6047037924783122,
+      "monthly_pct": 7.33980683352373,
       "tradable": true
     },
     {
@@ -884,10 +879,10 @@
       "name": "Gilead Sciences Inc",
       "instrument_id": 1465,
       "asset_class": "stock",
-      "price": 135.88,
-      "daily_pct": 0.4658040665434381,
-      "weekly_pct": 4.354504262345442,
-      "monthly_pct": 4.354504262345442,
+      "price": 135.73,
+      "daily_pct": -0.029461589452750975,
+      "weekly_pct": 1.8917498686284813,
+      "monthly_pct": 4.239305736886568,
       "tradable": true
     },
     {
@@ -895,10 +890,10 @@
       "name": "CVS Health Corp",
       "instrument_id": 1462,
       "asset_class": "stock",
-      "price": 103.4,
-      "daily_pct": -0.976824363148822,
-      "weekly_pct": -0.9863066168725462,
-      "monthly_pct": -0.9863066168725462,
+      "price": 93.57,
+      "daily_pct": 0.0748663101604278,
+      "weekly_pct": -2.225705329153605,
+      "monthly_pct": -10.399310542947429,
       "tradable": true
     },
     {
@@ -906,10 +901,10 @@
       "name": "Intuitive Surgical Inc",
       "instrument_id": 4251,
       "asset_class": "stock",
-      "price": 372.2,
-      "daily_pct": 1.0685240248190842,
-      "weekly_pct": 5.340616420909631,
-      "monthly_pct": 5.340616420909631,
+      "price": 399.46,
+      "daily_pct": -0.4411434837873539,
+      "weekly_pct": 5.451281645151923,
+      "monthly_pct": 13.055783545127785,
       "tradable": true
     },
     {
@@ -917,10 +912,10 @@
       "name": "Vertex Pharmaceuticals Incorporated",
       "instrument_id": 4179,
       "asset_class": "stock",
-      "price": 481.6,
-      "daily_pct": 0.6047565828641857,
-      "weekly_pct": 0.9431984908824146,
-      "monthly_pct": 0.9431984908824146,
+      "price": 528.52,
+      "daily_pct": -0.21334843764750308,
+      "weekly_pct": 6.5414155260346325,
+      "monthly_pct": 10.77761475581639,
       "tradable": true
     },
     {
@@ -928,10 +923,10 @@
       "name": "Regeneron Pharmaceuticals Inc",
       "instrument_id": 1972,
       "asset_class": "stock",
-      "price": 762.05,
-      "daily_pct": 0.18273604501354088,
-      "weekly_pct": -0.07605260742430799,
-      "monthly_pct": -0.07605260742430799,
+      "price": 792.81,
+      "daily_pct": -0.5257214554579673,
+      "weekly_pct": 1.077311438625121,
+      "monthly_pct": 3.957358089768302,
       "tradable": true
     },
     {
@@ -939,10 +934,10 @@
       "name": "Moderna Inc",
       "instrument_id": 6152,
       "asset_class": "stock",
-      "price": 58,
-      "daily_pct": 1.7722407439901737,
-      "weekly_pct": 5.800802626778548,
-      "monthly_pct": 5.800802626778548,
+      "price": 61.6,
+      "daily_pct": 1.7005118045236916,
+      "weekly_pct": 4.106810883893865,
+      "monthly_pct": 12.367748996716527,
       "tradable": true
     },
     {
@@ -950,10 +945,10 @@
       "name": "ExxonMobil Holdings Corp",
       "instrument_id": 1036,
       "asset_class": "stock",
-      "price": 154.39,
-      "daily_pct": 0.27929332294102366,
-      "weekly_pct": -0.6755018013381369,
-      "monthly_pct": -0.6755018013381369,
+      "price": 158.54,
+      "daily_pct": -0.7884856070087609,
+      "weekly_pct": 3.5938316779926818,
+      "monthly_pct": 1.9943386515697374,
       "tradable": true
     },
     {
@@ -961,10 +956,10 @@
       "name": "ConocoPhillips Co",
       "instrument_id": 1510,
       "asset_class": "stock",
-      "price": 116,
-      "daily_pct": -1.6449041885704596,
-      "weekly_pct": -3.7184594953519254,
-      "monthly_pct": -3.7184594953519254,
+      "price": 125.46,
+      "daily_pct": -0.3653113087674714,
+      "weekly_pct": 6.674602499787433,
+      "monthly_pct": 4.133466135458168,
       "tradable": true
     },
     {
@@ -972,10 +967,10 @@
       "name": "SLB Ltd",
       "instrument_id": 4253,
       "asset_class": "stock",
-      "price": 50.95,
-      "daily_pct": 0.2755363117496556,
-      "weekly_pct": 2.742488404920347,
-      "monthly_pct": 2.742488404920347,
+      "price": 52.94,
+      "daily_pct": -1.3785394932935917,
+      "weekly_pct": 4.7694438947160105,
+      "monthly_pct": 6.755394232708207,
       "tradable": true
     },
     {
@@ -983,10 +978,10 @@
       "name": "EOG Resources Inc",
       "instrument_id": 1581,
       "asset_class": "stock",
-      "price": 143.1,
-      "daily_pct": -0.29264214046822745,
-      "weekly_pct": -3.7594996301028987,
-      "monthly_pct": -3.7594996301028987,
+      "price": 141.9,
+      "daily_pct": -1.0460251046025104,
+      "weekly_pct": 5.313937954579189,
+      "monthly_pct": -4.5665478512341116,
       "tradable": true
     },
     {
@@ -994,10 +989,10 @@
       "name": "Phillips 66",
       "instrument_id": 1483,
       "asset_class": "stock",
-      "price": 205.5,
-      "daily_pct": -0.18942153577152848,
-      "weekly_pct": -2.919501133786848,
-      "monthly_pct": -2.919501133786848,
+      "price": 224.04,
+      "daily_pct": -0.14262791941522554,
+      "weekly_pct": 9.872002353979697,
+      "monthly_pct": 5.839002267573696,
       "tradable": true
     },
     {
@@ -1005,10 +1000,10 @@
       "name": "Boeing",
       "instrument_id": 1010,
       "asset_class": "stock",
-      "price": 237.34,
-      "daily_pct": 0.07589812784617979,
-      "weekly_pct": 9.808457481262145,
-      "monthly_pct": 9.808457481262145,
+      "price": 229.95,
+      "daily_pct": -1.4105642256902762,
+      "weekly_pct": -1.9068338878935245,
+      "monthly_pct": 6.389377255482557,
       "tradable": true
     },
     {
@@ -1016,10 +1011,10 @@
       "name": "Caterpillar",
       "instrument_id": 1012,
       "asset_class": "stock",
-      "price": 875,
-      "daily_pct": -0.1756907842197732,
-      "weekly_pct": 7.38699819589843,
-      "monthly_pct": 7.38699819589843,
+      "price": 862.26,
+      "daily_pct": 2.2398235649833405,
+      "weekly_pct": 2.3830727033092294,
+      "monthly_pct": 5.823443502166149,
       "tradable": true
     },
     {
@@ -1027,10 +1022,10 @@
       "name": "Deere & Co",
       "instrument_id": 1526,
       "asset_class": "stock",
-      "price": 617.73,
-      "daily_pct": 0.05831187132513727,
-      "weekly_pct": 4.228322675350532,
-      "monthly_pct": 4.228322675350532,
+      "price": 614.37,
+      "daily_pct": -0.5793348976454405,
+      "weekly_pct": -1.0405424995570447,
+      "monthly_pct": 3.661396730052137,
       "tradable": true
     },
     {
@@ -1038,10 +1033,10 @@
       "name": "Honeywell International Inc",
       "instrument_id": 1469,
       "asset_class": "stock",
-      "price": 247.5,
-      "daily_pct": -0.5185095863981671,
-      "weekly_pct": 1.8308989919769594,
-      "monthly_pct": 1.8308989919769594,
+      "price": 230.23,
+      "daily_pct": 0.04780114722753346,
+      "weekly_pct": -6.49039437878234,
+      "monthly_pct": -5.274634848796544,
       "tradable": true
     },
     {
@@ -1049,10 +1044,10 @@
       "name": "General Electric Co",
       "instrument_id": 1017,
       "asset_class": "stock",
-      "price": 377.5,
-      "daily_pct": 0.058312128922815946,
-      "weekly_pct": 4.840725414502735,
-      "monthly_pct": 4.840725414502735,
+      "price": 364.81,
+      "daily_pct": -0.8830082051839374,
+      "weekly_pct": -1.4240164288802422,
+      "monthly_pct": 1.3164106979198489,
       "tradable": true
     },
     {
@@ -1060,10 +1055,10 @@
       "name": "Lockheed Martin Corporation",
       "instrument_id": 1136,
       "asset_class": "stock",
-      "price": 590.5,
-      "daily_pct": 0.1985305346749699,
-      "weekly_pct": 1.3316401825857158,
-      "monthly_pct": 1.3316401825857158,
+      "price": 596.9,
+      "daily_pct": -0.14554092711243455,
+      "weekly_pct": 1.5222382855685008,
+      "monthly_pct": 2.429900126986306,
       "tradable": true
     },
     {
@@ -1071,10 +1066,10 @@
       "name": "Raytheon-Technologies",
       "instrument_id": 1033,
       "asset_class": "stock",
-      "price": 218.06,
-      "daily_pct": 0.05965218189326848,
-      "weekly_pct": 1.3195799646872968,
-      "monthly_pct": 1.3195799646872968,
+      "price": 220.26,
+      "daily_pct": -1.6081479496113642,
+      "weekly_pct": -1.241985383132314,
+      "monthly_pct": 2.341789796487315,
       "tradable": true
     },
     {
@@ -1082,10 +1077,10 @@
       "name": "United Parcel Service Inc",
       "instrument_id": 1493,
       "asset_class": "stock",
-      "price": 109.56,
-      "daily_pct": 0.41242782513060217,
-      "weekly_pct": 5.1237766263673,
-      "monthly_pct": 5.1237766263673,
+      "price": 103.11,
+      "daily_pct": -1.2640045963803506,
+      "weekly_pct": -1.3301435406698565,
+      "monthly_pct": -1.065054691997697,
       "tradable": true
     },
     {
@@ -1093,10 +1088,10 @@
       "name": "Union Pacific Corp",
       "instrument_id": 1492,
       "asset_class": "stock",
-      "price": 295.7,
-      "daily_pct": -0.21933524548675554,
-      "weekly_pct": 1.2220586725088145,
-      "monthly_pct": 1.2220586725088145,
+      "price": 292.04,
+      "daily_pct": -0.28340219209888345,
+      "weekly_pct": -0.3718486678265616,
+      "monthly_pct": -0.030808201827953307,
       "tradable": true
     },
     {
@@ -1104,10 +1099,10 @@
       "name": "3M",
       "instrument_id": 1026,
       "asset_class": "stock",
-      "price": 181.09,
-      "daily_pct": -0.19840176357123174,
-      "weekly_pct": 2.728613569321534,
-      "monthly_pct": 2.728613569321534,
+      "price": 181.67,
+      "daily_pct": -0.7972478567138098,
+      "weekly_pct": -0.6724986331328595,
+      "monthly_pct": 3.0576355797594736,
       "tradable": true
     },
     {
@@ -1115,10 +1110,10 @@
       "name": "Linde PLC",
       "instrument_id": 4241,
       "asset_class": "stock",
-      "price": 488.01,
-      "daily_pct": 0.6953615054473423,
-      "weekly_pct": 2.0130440235795812,
-      "monthly_pct": 2.0130440235795812,
+      "price": 485.21,
+      "daily_pct": -1.0845412105273888,
+      "weekly_pct": -0.9735091228213396,
+      "monthly_pct": 1.4277352732137631,
       "tradable": true
     },
     {
@@ -1126,10 +1121,10 @@
       "name": "Freeport-McMoRan Inc",
       "instrument_id": 1555,
       "asset_class": "stock",
-      "price": 68.5,
-      "daily_pct": 1.7830609212481427,
-      "weekly_pct": 9.37250518920645,
-      "monthly_pct": 9.37250518920645,
+      "price": 69.43,
+      "daily_pct": 0.8131261797589662,
+      "weekly_pct": -0.27291008330939387,
+      "monthly_pct": 10.857416573527063,
       "tradable": true
     },
     {
@@ -1137,10 +1132,10 @@
       "name": "Newmont Mining Corp",
       "instrument_id": 1757,
       "asset_class": "stock",
-      "price": 102.55,
-      "daily_pct": 4.931955387291517,
-      "weekly_pct": 9.433358232846015,
-      "monthly_pct": 9.433358232846015,
+      "price": 119.75,
+      "daily_pct": 2.16705059295282,
+      "weekly_pct": 5.992211010798371,
+      "monthly_pct": 27.78785615195817,
       "tradable": true
     },
     {
@@ -1148,10 +1143,10 @@
       "name": "Walt Disney",
       "instrument_id": 1016,
       "asset_class": "stock",
-      "price": 101.21,
-      "daily_pct": 3.0861682623752293,
-      "weekly_pct": 5.218837717018401,
-      "monthly_pct": 5.218837717018401,
+      "price": 103.14,
+      "daily_pct": -0.37670240509997105,
+      "weekly_pct": -1.6871604232199027,
+      "monthly_pct": 7.225283293481651,
       "tradable": true
     },
     {
@@ -1159,10 +1154,10 @@
       "name": "Comcast Corp",
       "instrument_id": 1459,
       "asset_class": "stock",
-      "price": 24.94,
-      "daily_pct": 0.04011231448054553,
-      "weekly_pct": 4.090150250417362,
-      "monthly_pct": 4.090150250417362,
+      "price": 25.27,
+      "daily_pct": -1.4814814814814814,
+      "weekly_pct": -0.3548895899053628,
+      "monthly_pct": 5.467445742904841,
       "tradable": true
     },
     {
@@ -1170,10 +1165,10 @@
       "name": "Verizon",
       "instrument_id": 1034,
       "asset_class": "stock",
-      "price": 46,
-      "daily_pct": -1.8771331058020477,
-      "weekly_pct": -1.7303994872890407,
-      "monthly_pct": -1.7303994872890407,
+      "price": 46.88,
+      "daily_pct": -0.8250475988999365,
+      "weekly_pct": -0.3824904377390565,
+      "monthly_pct": 0.14954069643238624,
       "tradable": true
     },
     {
@@ -1181,10 +1176,10 @@
       "name": "Uber Technologies Inc.",
       "instrument_id": 1186,
       "asset_class": "stock",
-      "price": 69.87,
-      "daily_pct": -2.944853451868315,
-      "weekly_pct": -0.6964184195565662,
-      "monthly_pct": -0.6964184195565662,
+      "price": 77.24,
+      "daily_pct": -1.6552075375604787,
+      "weekly_pct": 2.9592108770994403,
+      "monthly_pct": 9.77828311540648,
       "tradable": true
     },
     {
@@ -1192,10 +1187,10 @@
       "name": "LYFT Inc",
       "instrument_id": 1183,
       "asset_class": "stock",
-      "price": 16.54,
-      "daily_pct": -1.1356843992827257,
-      "weekly_pct": 4.287515762925599,
-      "monthly_pct": 4.287515762925599,
+      "price": 16.88,
+      "daily_pct": -3.7628278221208666,
+      "weekly_pct": -3.3218785796105386,
+      "monthly_pct": 6.431273644388399,
       "tradable": true
     },
     {
@@ -1203,10 +1198,10 @@
       "name": "Shopify Inc.",
       "instrument_id": 4148,
       "asset_class": "stock",
-      "price": 149.4,
-      "daily_pct": 21.16788321167883,
-      "weekly_pct": 27.528809218950062,
-      "monthly_pct": 27.528809218950062,
+      "price": 150.34,
+      "daily_pct": -1.4874516742022148,
+      "weekly_pct": -0.8115062347430231,
+      "monthly_pct": 28.33119931711481,
       "tradable": true
     },
     {
@@ -1214,10 +1209,10 @@
       "name": "Coinbase Global Inc",
       "instrument_id": 6168,
       "asset_class": "stock",
-      "price": 151.37,
-      "daily_pct": 0.42460027864393285,
-      "weekly_pct": 3.4937782031997813,
-      "monthly_pct": 3.4937782031997813,
+      "price": 150.1,
+      "daily_pct": 1.0230179028132993,
+      "weekly_pct": -2.2786458333333335,
+      "monthly_pct": 2.625461506905511,
       "tradable": true
     },
     {
@@ -1225,10 +1220,10 @@
       "name": "Robinhood Markets Inc.",
       "instrument_id": 9272,
       "asset_class": "stock",
-      "price": 94.02,
-      "daily_pct": 0.5453962143086301,
-      "weekly_pct": 8.618299445471349,
-      "monthly_pct": 8.618299445471349,
+      "price": 94.44,
+      "daily_pct": 0.06357279084551812,
+      "weekly_pct": 1.2327151891949835,
+      "monthly_pct": 9.10351201478743,
       "tradable": true
     },
     {
@@ -1236,10 +1231,10 @@
       "name": "Palantir Technologies Inc.",
       "instrument_id": 7991,
       "asset_class": "stock",
-      "price": 163.05,
-      "daily_pct": 0.23976392475101438,
-      "weekly_pct": 32.49634324719649,
-      "monthly_pct": 32.49634324719649,
+      "price": 169.94,
+      "daily_pct": -2.858122784954842,
+      "weekly_pct": -1.2034184059066333,
+      "monthly_pct": 38.095238095238095,
       "tradable": true
     },
     {
@@ -1247,10 +1242,10 @@
       "name": "SoFi Technologies Inc",
       "instrument_id": 9255,
       "asset_class": "stock",
-      "price": 18.63,
-      "daily_pct": -0.37433155080213903,
-      "weekly_pct": 14.224402207234824,
-      "monthly_pct": 14.224402207234824,
+      "price": 17.8,
+      "daily_pct": -1.0011123470522802,
+      "weekly_pct": -3.1556039173014145,
+      "monthly_pct": 9.135499693439607,
       "tradable": true
     },
     {
@@ -1258,10 +1253,10 @@
       "name": "Rivian Automotive",
       "instrument_id": 9287,
       "asset_class": "stock",
-      "price": 15.75,
-      "daily_pct": -0.06345177664974619,
-      "weekly_pct": 3.4822601839684624,
-      "monthly_pct": 3.4822601839684624,
+      "price": 16.17,
+      "daily_pct": -1.1613691931540342,
+      "weekly_pct": 1.0625,
+      "monthly_pct": 6.241787122207621,
       "tradable": true
     },
     {
@@ -1269,10 +1264,10 @@
       "name": "Lucid Group Inc",
       "instrument_id": 9256,
       "asset_class": "stock",
-      "price": 7.03,
-      "daily_pct": -9.640102827763496,
-      "weekly_pct": -4.742547425474255,
-      "monthly_pct": -4.742547425474255,
+      "price": 6.59,
+      "daily_pct": -1.6417910447761195,
+      "weekly_pct": -6.392045454545454,
+      "monthly_pct": -10.70460704607046,
       "tradable": true
     },
     {
@@ -1280,10 +1275,10 @@
       "name": "Ford Motor Co",
       "instrument_id": 1112,
       "asset_class": "stock",
-      "price": 14.26,
-      "daily_pct": 0.1404494382022472,
-      "weekly_pct": -2.861035422343324,
-      "monthly_pct": -2.861035422343324,
+      "price": 13.85,
+      "daily_pct": -0.9298998569384835,
+      "weekly_pct": -0.9298998569384835,
+      "monthly_pct": -5.653950953678474,
       "tradable": true
     },
     {
@@ -1291,10 +1286,10 @@
       "name": "General Motors Co",
       "instrument_id": 1501,
       "asset_class": "stock",
-      "price": 88.25,
-      "daily_pct": -0.06794247537085268,
-      "weekly_pct": -0.6864731037587216,
-      "monthly_pct": -0.6864731037587216,
+      "price": 87.51,
+      "daily_pct": -2.059317291550084,
+      "weekly_pct": -0.07992692395524092,
+      "monthly_pct": -1.5192437542201216,
       "tradable": true
     },
     {
@@ -1302,10 +1297,10 @@
       "name": "Delta Air Lines Inc (DE)",
       "instrument_id": 1521,
       "asset_class": "stock",
-      "price": 93.01,
-      "daily_pct": 0.2587043225180554,
-      "weekly_pct": 6.3700823421774935,
-      "monthly_pct": 6.3700823421774935,
+      "price": 89.05,
+      "daily_pct": -1.5042583784979537,
+      "weekly_pct": -2.5071162688854827,
+      "monthly_pct": 1.8412625800548947,
       "tradable": true
     },
     {
@@ -1313,10 +1308,10 @@
       "name": "American Airlines Group Inc",
       "instrument_id": 1451,
       "asset_class": "stock",
-      "price": 16.58,
-      "daily_pct": 0.12077294685990338,
-      "weekly_pct": 8.578912901113293,
-      "monthly_pct": 8.578912901113293,
+      "price": 15.09,
+      "daily_pct": -1.3080444735120995,
+      "weekly_pct": -5.3324968632371395,
+      "monthly_pct": -1.1787819253438114,
       "tradable": true
     },
     {
@@ -1324,10 +1319,10 @@
       "name": "Super Micro Computer, Inc",
       "instrument_id": 1069,
       "asset_class": "stock",
-      "price": 31.53,
-      "daily_pct": -0.5048911328494793,
-      "weekly_pct": 11.02112676056338,
-      "monthly_pct": 11.02112676056338,
+      "price": 36.12,
+      "daily_pct": 14.30379746835443,
+      "weekly_pct": 16.029553485383875,
+      "monthly_pct": 27.183098591549296,
       "tradable": true
     },
     {
@@ -1335,10 +1330,10 @@
       "name": "ARM Holdings PLC",
       "instrument_id": 1365,
       "asset_class": "stock",
-      "price": 275.04,
-      "daily_pct": -1.9674935842600514,
-      "weekly_pct": 14.748216446243063,
-      "monthly_pct": 14.748216446243063,
+      "price": 269.63,
+      "daily_pct": 0.26029078198787786,
+      "weekly_pct": -4.579396255795024,
+      "monthly_pct": 12.491134381909967,
       "tradable": true
     },
     {
@@ -1346,10 +1341,10 @@
       "name": "ASML Holding NV",
       "instrument_id": 4244,
       "asset_class": "stock",
-      "price": 1704.13,
-      "daily_pct": -0.4533001536313665,
-      "weekly_pct": 4.612031921424187,
-      "monthly_pct": 4.612031921424187,
+      "price": 1822.65,
+      "daily_pct": 1.293223221331792,
+      "weekly_pct": 4.690434752640739,
+      "monthly_pct": 11.887661141804788,
       "tradable": true
     },
     {
@@ -1357,10 +1352,10 @@
       "name": "Taiwan Semiconductor Manufacturing Co Ltd - ADR",
       "instrument_id": 4481,
       "asset_class": "stock",
-      "price": 417.61,
-      "daily_pct": 0.10547258911235227,
-      "weekly_pct": 3.304885590599876,
-      "monthly_pct": 3.304885590599876,
+      "price": 431.38,
+      "daily_pct": 2.2082168412074115,
+      "weekly_pct": 2.699742881630321,
+      "monthly_pct": 6.711193568336426,
       "tradable": true
     },
     {
@@ -1368,10 +1363,10 @@
       "name": "Strategy Inc",
       "instrument_id": 6473,
       "asset_class": "stock",
-      "price": 98.3,
-      "daily_pct": 0.6656426011264721,
-      "weekly_pct": 5.3816466552315605,
-      "monthly_pct": 5.3816466552315605,
+      "price": 96.8,
+      "daily_pct": 0.7388906233739203,
+      "weekly_pct": -3.2096790320967905,
+      "monthly_pct": 3.7735849056603774,
       "tradable": true
     },
     {
@@ -1379,10 +1374,10 @@
       "name": "Affirm",
       "instrument_id": 8108,
       "asset_class": "stock",
-      "price": 78.6,
-      "daily_pct": 0.6144393241167435,
-      "weekly_pct": 9.91469724514054,
-      "monthly_pct": 9.91469724514054,
+      "price": 75.09,
+      "daily_pct": -2.105469004628121,
+      "weekly_pct": -0.21262458471760798,
+      "monthly_pct": 5.006292826178157,
       "tradable": true
     },
     {
@@ -1390,21 +1385,21 @@
       "name": "Roku Inc",
       "instrument_id": 4409,
       "asset_class": "stock",
-      "price": 147.33,
-      "daily_pct": 1.0216675809105868,
-      "weekly_pct": 1.599889662781877,
-      "monthly_pct": 1.599889662781877,
-      "tradable": false
+      "price": 150.76,
+      "daily_pct": -0.09939699158438804,
+      "weekly_pct": -1.5348442296388218,
+      "monthly_pct": 3.9652437762912904,
+      "tradable": true
     },
     {
       "symbol": "DKNG",
       "name": "Draftkings Inc",
       "instrument_id": 7990,
       "asset_class": "stock",
-      "price": 22.82,
-      "daily_pct": -3.346039813638289,
-      "weekly_pct": -2.810902896081772,
-      "monthly_pct": -2.810902896081772,
+      "price": 25.35,
+      "daily_pct": 0.03946329913180742,
+      "weekly_pct": 5.493133583021224,
+      "monthly_pct": 7.964224872231687,
       "tradable": true
     },
     {
@@ -1412,43 +1407,43 @@
       "name": "Roblox Corp.",
       "instrument_id": 6916,
       "asset_class": "stock",
-      "price": 37,
-      "daily_pct": 0.8999181892555222,
-      "weekly_pct": 3.932584269662921,
-      "monthly_pct": 3.932584269662921,
-      "tradable": false
+      "price": 35.73,
+      "daily_pct": -1.35284373274434,
+      "weekly_pct": -5.451177560201112,
+      "monthly_pct": 0.3651685393258427,
+      "tradable": true
     },
     {
       "symbol": "U",
       "name": "Unity Software Inc.",
       "instrument_id": 7996,
       "asset_class": "stock",
-      "price": 35.22,
-      "daily_pct": 5.512282804074296,
-      "weekly_pct": 11.069063386944181,
-      "monthly_pct": 11.069063386944181,
-      "tradable": false
+      "price": 43.46,
+      "daily_pct": -0.9345794392523364,
+      "weekly_pct": 1.069767441860465,
+      "monthly_pct": 37.05455692210659,
+      "tradable": true
     },
     {
       "symbol": "SPOT",
       "name": "Spotify Technologies SA",
       "instrument_id": 1156,
       "asset_class": "stock",
-      "price": 478.17,
-      "daily_pct": -1.6778730491641478,
-      "weekly_pct": -4.354522542705125,
-      "monthly_pct": -4.354522542705125,
-      "tradable": false
+      "price": 492.28,
+      "daily_pct": -1.7405189620758483,
+      "weekly_pct": 0.8481173433850945,
+      "monthly_pct": -1.5321838620634476,
+      "tradable": true
     },
     {
       "symbol": "SPY",
       "name": "State Street SPDR S&P 500 ETF",
       "instrument_id": 3000,
       "asset_class": "etf",
-      "price": 775.08,
-      "daily_pct": 0.4861732332464704,
-      "weekly_pct": 3.7548692823581384,
-      "monthly_pct": 3.7548692823581384,
+      "price": 772.77,
+      "daily_pct": 0.2868044019933555,
+      "weekly_pct": -0.06336807800739726,
+      "monthly_pct": 3.445644753222762,
       "tradable": true
     },
     {
@@ -1456,10 +1451,10 @@
       "name": "Invesco QQQ",
       "instrument_id": 3006,
       "asset_class": "etf",
-      "price": 725.28,
-      "daily_pct": 0.19755474200455894,
-      "weekly_pct": 5.420136920594776,
-      "monthly_pct": 5.420136920594776,
+      "price": 725.2,
+      "daily_pct": 0.9395225833391329,
+      "weekly_pct": 0.30012585923129054,
+      "monthly_pct": 5.4085088446053,
       "tradable": true
     },
     {
@@ -1467,21 +1462,21 @@
       "name": "Ishares Russell 2000 ETF",
       "instrument_id": 3005,
       "asset_class": "etf",
-      "price": 301.71,
-      "daily_pct": 1.8533522382013368,
-      "weekly_pct": 3.6092032967032965,
-      "monthly_pct": 3.6092032967032965,
-      "tradable": false
+      "price": 301.72,
+      "daily_pct": 0.24253297451742584,
+      "weekly_pct": 0.05305743467303356,
+      "monthly_pct": 3.6126373626373627,
+      "tradable": true
     },
     {
       "symbol": "DIA",
       "name": "DIA",
       "instrument_id": 100580,
       "asset_class": "etf",
-      "price": 0.1072,
-      "daily_pct": -1.8315018315018314,
-      "weekly_pct": -7.74526678141136,
-      "monthly_pct": -7.74526678141136,
+      "price": 0.1231,
+      "daily_pct": 1.9884009942004972,
+      "weekly_pct": -2.379064234734338,
+      "monthly_pct": 5.938037865748709,
       "tradable": true
     },
     {
@@ -1489,54 +1484,54 @@
       "name": "State Street Technology Select Sector SPDR ETF",
       "instrument_id": 3021,
       "asset_class": "etf",
-      "price": 186.9,
-      "daily_pct": 4.976409795551562,
-      "weekly_pct": 6.586826347305389,
-      "monthly_pct": 6.586826347305389,
-      "tradable": false
+      "price": 189.17,
+      "daily_pct": 1.6551131173088292,
+      "weekly_pct": 0.6383997446401022,
+      "monthly_pct": 7.881380096948959,
+      "tradable": true
     },
     {
       "symbol": "XLF",
       "name": "State Street Financial Select Sector SPDR ETF",
       "instrument_id": 3004,
       "asset_class": "etf",
-      "price": 57.88,
-      "daily_pct": 0.8713837574067619,
-      "weekly_pct": 1.650860554970144,
-      "monthly_pct": 1.650860554970144,
-      "tradable": false
+      "price": 57.85,
+      "daily_pct": 0.08650519031141868,
+      "weekly_pct": 0.4340277777777778,
+      "monthly_pct": 1.5981735159817352,
+      "tradable": true
     },
     {
       "symbol": "XLE",
       "name": "State Street Energy Select Sector SPDR ETF",
       "instrument_id": 3008,
       "asset_class": "etf",
-      "price": 58.52,
-      "daily_pct": -0.45926177921415207,
-      "weekly_pct": -1.7296389588581025,
-      "monthly_pct": -1.7296389588581025,
-      "tradable": false
+      "price": 60.77,
+      "daily_pct": -0.26259642212374856,
+      "weekly_pct": 5.6869565217391305,
+      "monthly_pct": 2.0486985726280436,
+      "tradable": true
     },
     {
       "symbol": "XLV",
       "name": "State Street Health Care Select Sector SPDR ETF",
       "instrument_id": 3017,
       "asset_class": "etf",
-      "price": 162.1,
-      "daily_pct": -0.08629191321499013,
-      "weekly_pct": -0.27683789603199016,
-      "monthly_pct": -0.27683789603199016,
-      "tradable": false
+      "price": 167.33,
+      "daily_pct": -0.40473781322540325,
+      "weekly_pct": 0.9958957025591502,
+      "monthly_pct": 2.940633651184251,
+      "tradable": true
     },
     {
       "symbol": "GLD",
       "name": "SPDR Gold",
       "instrument_id": 3025,
       "asset_class": "etf",
-      "price": 385.48,
-      "daily_pct": 3.025443660466111,
-      "weekly_pct": 3.7519513376756204,
-      "monthly_pct": 3.7519513376756204,
+      "price": 406.74,
+      "daily_pct": 1.4415403032721468,
+      "weekly_pct": 2.0754385524631718,
+      "monthly_pct": 9.474080852667276,
       "tradable": true
     },
     {
@@ -1544,43 +1539,43 @@
       "name": "iShares Silver Trust",
       "instrument_id": 4430,
       "asset_class": "etf",
-      "price": 53.84,
-      "daily_pct": 2.6305756767060617,
-      "weekly_pct": 2.826585179526356,
-      "monthly_pct": 2.826585179526356,
-      "tradable": false
+      "price": 59.82,
+      "daily_pct": 2.1690862510674638,
+      "weekly_pct": 4.034782608695652,
+      "monthly_pct": 14.24751718869366,
+      "tradable": true
     },
     {
       "symbol": "TLT",
       "name": "iShares 20+ Year Treasury Bond ETF ",
       "instrument_id": 3020,
       "asset_class": "etf",
-      "price": 82.82,
-      "daily_pct": 0.766516607859837,
-      "weekly_pct": 0.6930091185410334,
-      "monthly_pct": 0.6930091185410334,
-      "tradable": false
+      "price": 82.42,
+      "daily_pct": 0.27983939652025797,
+      "weekly_pct": -0.4108264862252296,
+      "monthly_pct": 0.2066869300911854,
+      "tradable": true
     },
     {
       "symbol": "ARKK",
       "name": "ARK Innovation ETF",
       "instrument_id": 3166,
       "asset_class": "etf",
-      "price": 76.76,
-      "daily_pct": 4.378569485994017,
-      "weekly_pct": 7.748455923638406,
-      "monthly_pct": 7.748455923638406,
-      "tradable": false
+      "price": 81.04,
+      "daily_pct": 0.5459057071960298,
+      "weekly_pct": 2.026941961475513,
+      "monthly_pct": 13.756316676024705,
+      "tradable": true
     },
     {
       "symbol": "BTC",
       "name": "Bitcoin",
       "instrument_id": 100000,
       "asset_class": "crypto",
-      "price": 64394.18,
-      "daily_pct": 0.4340265051258736,
-      "weekly_pct": 2.2945437290716075,
-      "monthly_pct": 2.2945437290716075,
+      "price": 63712.11,
+      "daily_pct": 0.08136938070204182,
+      "weekly_pct": -1.805268309643926,
+      "monthly_pct": 1.2110290474452885,
       "tradable": true
     },
     {
@@ -1588,10 +1583,10 @@
       "name": "Ethereum",
       "instrument_id": 100001,
       "asset_class": "crypto",
-      "price": 1878.17,
-      "daily_pct": 0.5363595000401467,
-      "weekly_pct": 0.922622246104245,
-      "monthly_pct": 0.922622246104245,
+      "price": 1896.4495,
+      "daily_pct": 0.7988381116390811,
+      "weekly_pct": -0.9195423317050234,
+      "monthly_pct": 1.904862976894143,
       "tradable": true
     },
     {
@@ -1599,10 +1594,10 @@
       "name": "XRP",
       "instrument_id": 100003,
       "asset_class": "crypto",
-      "price": 1.0656,
-      "daily_pct": -0.7636431365244924,
-      "weekly_pct": 0.3862458784738578,
-      "monthly_pct": 0.3862458784738578,
+      "price": 1.0126,
+      "daily_pct": -0.8227228207639569,
+      "weekly_pct": -0.9294589570492124,
+      "monthly_pct": -4.606688648139425,
       "tradable": true
     },
     {
@@ -1610,10 +1605,10 @@
       "name": "Solana",
       "instrument_id": 100063,
       "asset_class": "crypto",
-      "price": 74.0921,
-      "daily_pct": 0.1786100594916171,
-      "weekly_pct": 1.8028304479252542,
-      "monthly_pct": 1.8028304479252542,
+      "price": 75.69,
+      "daily_pct": -0.8514540214828399,
+      "weekly_pct": 2.8642718911043947,
+      "monthly_pct": 3.9983511953833473,
       "tradable": true
     },
     {
@@ -1621,10 +1616,10 @@
       "name": "Dogecoin",
       "instrument_id": 100043,
       "asset_class": "crypto",
-      "price": 0.07003,
-      "daily_pct": -0.21373610715303507,
-      "weekly_pct": 0.5600229753015509,
-      "monthly_pct": 0.5600229753015509,
+      "price": 0.07032,
+      "daily_pct": -3.2870306697840737,
+      "weekly_pct": 0.9474590869939707,
+      "monthly_pct": 0.9764503159103963,
       "tradable": true
     },
     {
@@ -1632,10 +1627,10 @@
       "name": "Cardano",
       "instrument_id": 100017,
       "asset_class": "crypto",
-      "price": 0.19328,
-      "daily_pct": -0.09304248940349426,
-      "weekly_pct": 15.116140559857058,
-      "monthly_pct": 15.116140559857058,
+      "price": 0.18313,
+      "daily_pct": -1.727931312047223,
+      "weekly_pct": -8.799800796812749,
+      "monthly_pct": 9.070875521143538,
       "tradable": true
     },
     {
@@ -1643,10 +1638,10 @@
       "name": "Litecoin",
       "instrument_id": 100005,
       "asset_class": "crypto",
-      "price": 44.91,
-      "daily_pct": 0.17845192951148783,
-      "weekly_pct": 0.7628449629795827,
-      "monthly_pct": 0.7628449629795827,
+      "price": 45.36,
+      "daily_pct": -0.15408320493066255,
+      "weekly_pct": -0.2857770938667839,
+      "monthly_pct": 1.7724927080996187,
       "tradable": true
     },
     {
@@ -1654,10 +1649,10 @@
       "name": "Chainlink",
       "instrument_id": 100040,
       "asset_class": "crypto",
-      "price": 8.1921,
-      "daily_pct": 0.39338235294117646,
-      "weekly_pct": 0.39338235294117646,
-      "monthly_pct": 0.39338235294117646,
+      "price": 8.722,
+      "daily_pct": -0.37692747001713306,
+      "weekly_pct": 6.678082191780822,
+      "monthly_pct": 6.887254901960785,
       "tradable": true
     },
     {
@@ -1665,10 +1660,10 @@
       "name": "Avalanche",
       "instrument_id": 100085,
       "asset_class": "crypto",
-      "price": 6.68,
-      "daily_pct": 0.14992503748125938,
-      "weekly_pct": 4.375,
-      "monthly_pct": 4.375,
+      "price": 6.3,
+      "daily_pct": -0.15847860538827258,
+      "weekly_pct": -2.021772939346812,
+      "monthly_pct": -1.5625,
       "tradable": true
     },
     {
@@ -1676,10 +1671,10 @@
       "name": "Polkadot",
       "instrument_id": 100037,
       "asset_class": "crypto",
-      "price": 0.8489,
-      "daily_pct": -0.5855486590935707,
-      "weekly_pct": 11.65329475207155,
-      "monthly_pct": 11.65329475207155,
+      "price": 0.785,
+      "daily_pct": -0.33011681056373793,
+      "weekly_pct": -3.3370274596724543,
+      "monthly_pct": 3.2487176114691567,
       "tradable": true
     },
     {
@@ -1687,10 +1682,10 @@
       "name": "Bitcoin Cash",
       "instrument_id": 100002,
       "asset_class": "crypto",
-      "price": 213.47,
-      "daily_pct": 0.06093559576263242,
-      "weekly_pct": 2.0850270192721534,
-      "monthly_pct": 2.0850270192721534,
+      "price": 213.38,
+      "daily_pct": -0.09831920970082869,
+      "weekly_pct": -1.002134174631159,
+      "monthly_pct": 2.0419874707091963,
       "tradable": true
     },
     {
@@ -1698,10 +1693,10 @@
       "name": "Stellar",
       "instrument_id": 100020,
       "asset_class": "crypto",
-      "price": 0.16779,
-      "daily_pct": -1.1546391752577319,
-      "weekly_pct": -2.679658952496955,
-      "monthly_pct": -2.679658952496955,
+      "price": 0.16078,
+      "daily_pct": -0.8571252389467843,
+      "weekly_pct": -0.11803441635087283,
+      "monthly_pct": -6.745548402064846,
       "tradable": true
     },
     {
@@ -1709,10 +1704,10 @@
       "name": "Cosmos",
       "instrument_id": 100047,
       "asset_class": "crypto",
-      "price": 1.3475,
-      "daily_pct": -1.8643944359478553,
-      "weekly_pct": 10.188895248998282,
-      "monthly_pct": 10.188895248998282,
+      "price": 1.412,
+      "daily_pct": -1.9444444444444444,
+      "weekly_pct": 4.538387502776338,
+      "monthly_pct": 15.463243110638645,
       "tradable": true
     },
     {
@@ -1720,10 +1715,10 @@
       "name": "Uniswap",
       "instrument_id": 100041,
       "asset_class": "crypto",
-      "price": 3.986,
-      "daily_pct": 3.5593660691088593,
-      "weekly_pct": -6.869158878504673,
-      "monthly_pct": -6.869158878504673,
+      "price": 3.5153,
+      "daily_pct": -6.686663835209174,
+      "weekly_pct": -11.408770161290322,
+      "monthly_pct": -17.86682242990654,
       "tradable": true
     },
     {
@@ -1731,10 +1726,10 @@
       "name": "Aave",
       "instrument_id": 100044,
       "asset_class": "crypto",
-      "price": 92,
-      "daily_pct": 1.9390581717451523,
-      "weekly_pct": -2.314716500318539,
-      "monthly_pct": -2.314716500318539,
+      "price": 88.79,
+      "daily_pct": 0.5891016200294551,
+      "weekly_pct": -1.0369993892136014,
+      "monthly_pct": -5.723083457209599,
       "tradable": true
     },
     {
@@ -1742,10 +1737,10 @@
       "name": "Ethereum Classic",
       "instrument_id": 100007,
       "asset_class": "crypto",
-      "price": 6.515,
-      "daily_pct": -1.2729201394150629,
-      "weekly_pct": -1.2429892375322116,
-      "monthly_pct": -1.2429892375322116,
+      "price": 6.3671,
+      "daily_pct": -0.35837245696400627,
+      "weekly_pct": -1.517354451525088,
+      "monthly_pct": -3.48491738669092,
       "tradable": true
     },
     {
@@ -1753,10 +1748,10 @@
       "name": "Algorand",
       "instrument_id": 100046,
       "asset_class": "crypto",
-      "price": 0.08928,
-      "daily_pct": -1.4895729890764648,
-      "weekly_pct": 13.979318268862505,
-      "monthly_pct": 13.979318268862505,
+      "price": 0.07933,
+      "daily_pct": -2.15836211149482,
+      "weekly_pct": -10.664414414414415,
+      "monthly_pct": 1.276650070215754,
       "tradable": true
     },
     {
@@ -1764,10 +1759,10 @@
       "name": "Near Protocol",
       "instrument_id": 100337,
       "asset_class": "crypto",
-      "price": 1.703,
-      "daily_pct": -1.3896931094383325,
-      "weekly_pct": 2.5903614457831323,
-      "monthly_pct": 2.5903614457831323,
+      "price": 1.626,
+      "daily_pct": 1.9435736677115987,
+      "weekly_pct": 2.4574669187145557,
+      "monthly_pct": -2.0481927710843375,
       "tradable": true
     },
     {
@@ -1775,10 +1770,10 @@
       "name": "TRON",
       "instrument_id": 100026,
       "asset_class": "crypto",
-      "price": 0.32831,
-      "daily_pct": 0.40982353121081444,
-      "weekly_pct": 0.7549485959797453,
-      "monthly_pct": 0.7549485959797453,
+      "price": 0.33579,
+      "daily_pct": 0.2927033242734685,
+      "weekly_pct": 2.662957074721781,
+      "monthly_pct": 3.050483351235231,
       "tradable": true
     }
   ]

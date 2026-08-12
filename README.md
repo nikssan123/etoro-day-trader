@@ -29,6 +29,8 @@ is structurally impossible, not merely discouraged. Keep it that way.
 CLAUDE.md              mandate + standing authorization — loaded into every run
 config/universe.txt    the tradable universe, editable
 bin/etoro              read/analysis helper (all API access, all statistics)
+bin/backtest           replays history so the agent can be trained before it trades live
+bin/sim.py             the simulated broker + market behind bin/backtest
 bin/trade-cycle.sh     runs one cycle
 bin/install-schedule.sh generates/loads the launchd jobs
 bin/deploy.sh          ships the latest pushed commit to the always-on host
@@ -188,6 +190,69 @@ Rules are tiered by sample size, and the tier is mechanical:
 | `established` | n ≥ 30 | may veto a setup |
 
 This exists because ~60 trades a month will otherwise generate confident, wrong conclusions.
+
+## Backtesting: filling the learning loop before it costs a month
+
+The loop above has a cold-start problem. Rules come from closed trades, and at three entries a
+day an `established` rule (n ≥ 30 in one cohort) is months away. `bin/backtest` replays history
+one session at a time and lets the agent trade it, producing the same artefacts through the same
+code: `trades.jsonl`, `stats.json`, `rules.md`.
+
+```bash
+bin/backtest fetch                                  # daily candles for the universe (~2 min)
+bin/backtest init train --start 2026-06-01 --end 2026-07-15
+bin/backtest run  train                             # one agent cycle per simulated session
+bin/backtest report train --vs baseline
+bin/backtest promote train --dry-run                # show the rules it learned
+```
+
+The agent runs **unmodified**. `bin/etoro screen`, `indicators`, `quote`, `portfolio` and `cost`
+are answered from historical candles when `ETORO_SIM_DIR` is set, in the same JSON shapes, and
+`bin/etoro order` takes the identical order body from CLAUDE.md §4. Nothing in the prompts has
+to know it is in a simulation, so what the agent learns is about trading rather than about a
+simulator. Each run gets its own sandbox directory as cwd, so `strategy/rules.md` and `data/`
+resolve to its copies — a backtest cannot write to the live files.
+
+**No lookahead.** On simulated day D the agent sees candles strictly before D and fills at D's
+open; only after its cycle does the day's bar resolve stops and targets, so exits surface the
+next session exactly as an overnight stop-out does live. When a bar contains both the stop and
+the target, the stop wins.
+
+### Does the training actually work?
+
+Rising equity does not answer that — the market was probably rising. Two things do:
+
+```bash
+# 1. Beat the control. Same window, same costs, no reasoning at all.
+bin/backtest init  ctrl --start 2026-06-01 --end 2026-07-15
+bin/backtest run   ctrl --agent momentum
+bin/backtest report train --vs ctrl
+
+# 2. Beat itself, on a window it did not learn on.
+bin/backtest init base-test  --start 2026-07-16 --end 2026-08-08
+bin/backtest init ruled-test --start 2026-07-16 --end 2026-08-08 \
+    --rules-from train --freeze-rules
+bin/backtest run base-test && bin/backtest run ruled-test
+bin/backtest report ruled-test --vs base-test
+```
+
+The second is the real test: identical window, identical everything, one run carrying the rules
+learned on earlier data. If expectancy does not improve, the rules are noise — and finding that
+out here costs a night instead of a quarter.
+
+### What it cannot tell you
+
+- **Survivorship.** `config/universe.txt` is today's large caps; backtesting them over 2023 is
+  backtesting known winners. Absolute returns are optimistic by an unknown margin.
+- **Memorisation.** The agent may remember what a stock did. `--start` therefore defaults to
+  data after the model's knowledge cutoff; earlier windows need `--allow-pre-cutoff` and deserve
+  less trust. WebSearch is disabled during a run for the same reason.
+- **Daily bars.** Fills at the open, stops resolved against the day's range, no intraday
+  sequencing and no partial fills.
+- Costs are modelled from the measured table in CLAUDE.md §3 — entry cost plus overnight, no
+  exit cost, which is the same basis `bin/etoro cost` previews.
+
+So read the *relative* numbers and distrust the equity curve.
 
 ## Judging whether it is improving
 

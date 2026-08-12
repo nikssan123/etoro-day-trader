@@ -18,3 +18,10 @@ dashboard/*/dist/
 
 # Pre-deploy snapshots of data/ + strategy/ (bin/deploy.sh)
 .deploy-backups/
+
+# Backtesting: the candle cache is re-fetchable from the API, and a run directory is a
+# few MB of transcripts. Neither belongs in git; `bin/backtest promote` is how a run's
+# one durable output — the learned rules — gets committed.
+data/history/
+backtests/
+strategy/*.md.bak-*

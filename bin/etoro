@@ -15,6 +15,7 @@ eToro MCP server entry in ~/.claude.json. The key is never written to this repo.
 """
 
 import argparse
+import http.client
 import json
 import os
 import statistics
@@ -110,7 +111,11 @@ def api_get(path, params=None, retries=2):
                 hint = (" — a 404 here usually means an invalid `fields` entry, an unindexed "
                         "filter, or a bad sort (descending sort is `-field`, not `field desc`)")
             die(f"HTTP {exc.code} on {path}{hint}: {body}", 2)
-        except (urllib.error.URLError, TimeoutError) as exc:
+        # RemoteDisconnected/ConnectionReset arrive unwrapped rather than as URLError,
+        # so catching URLError alone lets a transient drop kill a whole cycle. Observed
+        # roughly once per 150 sequential requests.
+        except (urllib.error.URLError, TimeoutError, ConnectionError,
+                http.client.HTTPException) as exc:
             if attempt < retries:
                 time.sleep(2)
                 continue
@@ -380,15 +385,20 @@ def wilder(values, period):
     return avg
 
 
-def cmd_indicators(args):
-    inst = resolve(args.symbol)
-    candles = fetch_candles(inst["instrumentId"], "OneDay", max(args.lookback, 60))
+def compute_indicators(candles):
+    """SMA/RSI/ATR/range from a chronological list of OHLCV dicts.
+
+    Split out from cmd_indicators so the backtester (bin/sim.py) can feed it a
+    historical slice. One implementation means a simulated indicator and a live one
+    cannot drift apart — which matters, because a rule the bot learns in simulation is
+    applied against the live numbers.
+    """
     closes = [c["close"] for c in candles if c.get("close") is not None]
     highs = [c["high"] for c in candles if c.get("high") is not None]
     lows = [c["low"] for c in candles if c.get("low") is not None]
     vols = [c.get("volume") or 0 for c in candles]
     if len(closes) < 20:
-        die(f"only {len(closes)} candles for {args.symbol}; need at least 20")
+        die(f"only {len(closes)} candles supplied; need at least 20")
 
     deltas = [closes[i] - closes[i - 1] for i in range(1, len(closes))]
     rs_gain = wilder([max(d, 0) for d in deltas], 14)
@@ -410,10 +420,7 @@ def cmd_indicators(args):
     def pct(a, b):
         return round((a / b - 1) * 100, 2) if a and b else None
 
-    emit({
-        "symbol": inst.get("internalSymbolFull"),
-        "instrument_id": inst["instrumentId"],
-        "tradable": inst.get("isCurrentlyTradable"),
+    return {
         "last": round(last, 4),
         "sma20": round(sma20, 4),
         "sma50": round(sma50, 4) if sma50 else None,
@@ -429,6 +436,17 @@ def cmd_indicators(args):
         "above_sma50": bool(sma50 and last > sma50),
         "vol_ratio_20d": round(last_full_vol / avg_vol20, 2) if avg_vol20 and last_full_vol else None,
         "candles_used": len(closes),
+    }
+
+
+def cmd_indicators(args):
+    inst = resolve(args.symbol)
+    candles = fetch_candles(inst["instrumentId"], "OneDay", max(args.lookback, 60))
+    emit({
+        "symbol": inst.get("internalSymbolFull"),
+        "instrument_id": inst["instrumentId"],
+        "tradable": inst.get("isCurrentlyTradable"),
+        **compute_indicators(candles),
     })
 
 
@@ -641,6 +659,28 @@ def cmd_run_end(args):
     emit({"ok": True})
 
 
+# ------------------------------------------------------------- writes (sim only)
+
+WRITE_VIA_MCP = (
+    "Orders are not placed through bin/etoro on a live account — they go through the "
+    "eToro MCP execute-write tool, which supplies the x-request-id idempotency GUID and "
+    "keeps the audited write path. See CLAUDE.md §4. This subcommand exists so that a "
+    "backtest (ETORO_SIM_DIR set) can present the same command surface as production."
+)
+
+
+def cmd_order(args):
+    die(WRITE_VIA_MCP)
+
+
+def cmd_close(args):
+    die(WRITE_VIA_MCP)
+
+
+def cmd_modify(args):
+    die(WRITE_VIA_MCP)
+
+
 # ------------------------------------------------------------------------- stats
 
 def tier_for(n):
@@ -848,7 +888,37 @@ def main():
     p.add_argument("--quiet", action="store_true", help="print only a summary")
     p.set_defaults(func=cmd_stats)
 
+    p = sub.add_parser("order", help="place an order (backtest only; live goes via MCP)")
+    p.add_argument("json", help="the order body from CLAUDE.md §4, verbatim")
+    p.set_defaults(func=cmd_order)
+
+    p = sub.add_parser("close", help="close a position (backtest only; live goes via MCP)")
+    p.add_argument("position_id")
+    p.add_argument("--reason", default="manual",
+                   help="stop_hit|target_hit|thesis_invalidated|time_stop|risk_management|manual")
+    p.set_defaults(func=cmd_close)
+
+    p = sub.add_parser("modify", help="move a stop/target (backtest only; live goes via MCP)")
+    p.add_argument("position_id")
+    p.add_argument("--stop", type=float)
+    p.add_argument("--target", type=float)
+    p.set_defaults(func=cmd_modify)
+
     args = parser.parse_args()
+
+    # In a backtest the market-data and portfolio commands are answered from historical
+    # candles instead of the API, so the agent under test runs an unmodified command set.
+    # Commands with no simulated counterpart (record-trade, log-event, journal, stats)
+    # fall through to the live implementation, which already writes through
+    # ETORO_DATA_DIR — so the learning corpus is produced by identical code either way.
+    if os.environ.get("ETORO_SIM_DIR"):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        sys.modules.setdefault("etoro_cli", sys.modules[__name__])
+        import sim
+        override = sim.command(args.cmd)
+        if override:
+            return override(args)
+
     args.func(args)
 
 
