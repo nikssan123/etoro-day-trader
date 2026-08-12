@@ -99,9 +99,11 @@ export function Card(
 /* ================================================================== stats ==== */
 
 export function Stat(
-  { label, value, delta, deltaTone, note, hero, explain }: {
+  { label, value, valueTone, delta, deltaTone, note, hero, explain }: {
     label: string;
     value: string;
+    /** Colours the figure itself. Use only where the sign is the point. */
+    valueTone?: Tone;
     delta?: string | null;
     deltaTone?: Tone;
     note?: string | null;
@@ -109,13 +111,16 @@ export function Stat(
     explain?: keyof typeof GLOSSARY;
   },
 ) {
+  const toneClass = valueTone === 'good' ? ' up' : valueTone === 'bad' ? ' down' : '';
   return (
     <div className={`stat${hero ? ' hero' : ''}`}>
       <div className="label">
         {label}
         {explain && <Explain termKey={explain} />}
       </div>
-      <div className="value">{value}</div>
+      {/* A hero slot holding a phrase ("Not yet known") rather than a figure would
+          run to three lines at the numeric size. */}
+      <div className={`value${hero && value.length > 9 ? ' wordy' : ''}${toneClass}`}>{value}</div>
       {delta && (
         <div className={`delta ${deltaTone === 'good' ? 'up' : deltaTone === 'bad' ? 'down' : 'muted'}`}>
           {delta}

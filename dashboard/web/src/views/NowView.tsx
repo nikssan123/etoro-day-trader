@@ -120,7 +120,16 @@ export function NowView(
         <Stat
           label="Closed today"
           value={overview.realized_r_today !== 0 ? rValue(overview.realized_r_today) : 'Nothing'}
-          note={overview.last_run ? `Last run ${ago(overview.last_run.started_at)}` : 'No runs recorded'}
+          valueTone={
+            overview.realized_r_today > 0 ? 'good'
+              : overview.realized_r_today < 0 ? 'bad' : 'neutral'
+          }
+          note={[
+            overview.realized_r_today !== 0 && perR
+              ? usdSigned(overview.realized_r_today * perR)
+              : null,
+            overview.last_run ? `last run ${ago(overview.last_run.started_at)}` : 'no runs recorded',
+          ].filter(Boolean).join(' · ')}
         />
       </div>
 
