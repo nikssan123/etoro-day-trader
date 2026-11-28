@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""Email alerts for the trading bot, sent through Resend.
+
+    bin/alert send --subject "..." --body "..."   # send one email (use to test config)
+    bin/alert check-runs [--log FILE]             # after every cycle (trade-cycle.sh)
+    bin/alert check-stale                         # from the HOST's crontab, every 30 min
+
+Why two checks: from 2026-09-04 every cycle died in 3 seconds on an expired Claude login
+and nothing said so for three months. `check-runs` catches cycles that run and fail.
+It cannot catch the container being down, because then nothing runs at all, so
+`check-stale` runs on the host, outside the container, and alerts when cycles stop.
+
+Config comes from the environment, or from the repo's .env when it is not set there
+(the host crontab does not load .env):
+    RESEND_API_KEY     Resend API key
+    ALERT_EMAIL_FROM   sender on a domain verified in Resend
+    ALERT_EMAIL_TO     recipient (comma-separated for several)
+
+Never fails a cycle: a missing config or a send error is printed and the exit code is 0.
+State lives in logs/alert-state.json (gitignored) so each problem emails once, then a
+reminder every 24h while it lasts, then once more when it clears.
+"""
+
+import argparse
+import datetime as dt
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+RUNS = REPO / "data" / "runs.jsonl"
+STATE = REPO / "logs" / "alert-state.json"
+CONTAINER = "trading-bot"
+
+FAIL_THRESHOLD = 2          # consecutive failed cycles before alerting
+REMIND_HOURS = 24
+WEEKDAY_STALE_HOURS = 13    # longest normal weekday gap is close 22:47 -> overnight 09:12
+ANY_STALE_HOURS = 48        # longest normal gap is Sat 12:15 weekly -> Mon 09:12
+
+
+# ------------------------------------------------------------------ config / send
+
+def load_env():
+    env = {}
+    path = REPO / ".env"
+    if path.exists():
+        for line in path.read_text().splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                env[k.strip()] = v.strip().strip('"').strip("'")
+    for k in ("RESEND_API_KEY", "ALERT_EMAIL_FROM", "ALERT_EMAIL_TO", "TZ"):
+        if os.environ.get(k):
+            env[k] = os.environ[k]
+    return env
+
+
+def send(subject, body):
+    env = load_env()
+    key, sender, to = env.get("RESEND_API_KEY"), env.get("ALERT_EMAIL_FROM"), env.get("ALERT_EMAIL_TO")
+    if not (key and sender and to):
+        print("alert: not configured (need RESEND_API_KEY, ALERT_EMAIL_FROM, ALERT_EMAIL_TO); "
+              f"would have sent: {subject}", file=sys.stderr)
+        return False
+    payload = json.dumps({
+        "from": sender,
+        "to": [a.strip() for a in to.split(",") if a.strip()],
+        "subject": f"[trading-bot] {subject}",
+        "text": body,
+    }).encode()
+    req = urllib.request.Request(
+        "https://api.resend.com/emails", data=payload, method="POST",
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            # Resend sits behind Cloudflare, which rejects the default Python-urllib agent.
+            "User-Agent": "trading-bot-alert/1.0",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            print(f"alert: sent '{subject}' ({resp.status})")
+            return True
+    except urllib.error.HTTPError as e:
+        print(f"alert: Resend rejected '{subject}': {e.code} {e.read()[:300]!r}", file=sys.stderr)
+    except Exception as e:  # network down etc. -- never break the caller
+        print(f"alert: send failed '{subject}': {e}", file=sys.stderr)
+    return False
+
+
+# ------------------------------------------------------------------ state helpers
+
+def load_state():
+    try:
+        return json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(state):
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps(state, indent=2))
+
+
+def now_utc():
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def parse_ts(s):
+    return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def due(problem):
+    """True if this problem has not been emailed yet, or the last email is REMIND_HOURS old."""
+    if not problem:
+        return True
+    last = problem.get("last_sent")
+    return not last or now_utc() - parse_ts(last) >= dt.timedelta(hours=REMIND_HOURS)
+
+
+def raise_problem(state, name, subject, body):
+    problem = state.get(name) or {"since": now_utc().isoformat()}
+    if due(state.get(name)):
+        reminder = " (still failing)" if state.get(name) else ""
+        if send(subject + reminder, body):
+            problem["last_sent"] = now_utc().isoformat()
+    state[name] = problem
+
+
+def clear_problem(state, name, subject, body):
+    problem = state.pop(name, None)
+    if problem and problem.get("last_sent"):   # only announce recovery if we announced the problem
+        send(subject, body)
+
+
+def read_runs(n=10):
+    if not RUNS.exists():
+        return []
+    lines = RUNS.read_text().splitlines()[-n:]
+    out = []
+    for line in lines:
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            pass
+    return out
+
+
+def fmt_runs(runs):
+    return "\n".join(
+        f"  {r.get('run_id')}  exit={r.get('exit_code')}  {r.get('duration_s')}s  "
+        f"equity={r.get('equity')}  open={r.get('open_positions')}"
+        for r in runs
+    )
+
+
+def last_error(log_path):
+    """The agent's final error text from a cycle's stream-json log, if it ended in error."""
+    if not log_path or not Path(log_path).exists():
+        return None
+    msg = None
+    for line in Path(log_path).read_text(errors="replace").splitlines():
+        if '"type":"result"' not in line:
+            continue
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        msg = rec.get("result") if rec.get("is_error") else None
+    return msg
+
+
+AUTH_HINT = """
+Claude's login has expired. Fix: on your Mac run `claude setup-token`, put the token in
+/srv/trading-bot/.env as CLAUDE_CODE_OAUTH_TOKEN=..., then on the host:
+  cd /srv/trading-bot && docker compose up -d bot
+"""
+
+
+# ------------------------------------------------------------------ commands
+
+def cmd_send(args):
+    send(args.subject, args.body)
+
+
+def cmd_check_runs(args):
+    runs = read_runs(20)
+    if not runs:
+        return
+    streak = 0
+    for r in reversed(runs):
+        if r.get("exit_code") in (0, None):
+            break
+        streak += 1
+
+    state = load_state()
+    if streak >= FAIL_THRESHOLD:
+        err = last_error(args.log) or "(no error text in the log)"
+        body = (f"The last {streak} trading cycles failed.\n\n"
+                f"Last error: {err}\n"
+                f"{AUTH_HINT if 'authenticat' in err.lower() else ''}\n"
+                f"Recent runs:\n{fmt_runs(runs[-max(streak, 5):])}\n\n"
+                f"Log: {args.log or '(unknown)'}\n"
+                "Open positions are NOT being managed while this lasts; only their "
+                "server-side stop-loss / take-profit will close them.")
+        raise_problem(state, "cycles_failing", f"{streak} cycles failed in a row", body)
+    elif streak == 0:
+        clear_problem(state, "cycles_failing", "cycles are succeeding again",
+                      f"Latest run succeeded.\n\n{fmt_runs(runs[-5:])}")
+    save_state(state)
+
+
+def container_status():
+    try:
+        out = subprocess.run(["docker", "inspect", "-f", "{{.State.Status}}", CONTAINER],
+                             capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return None             # docker not available here: skip this check
+    return out.stdout.strip() if out.returncode == 0 else "missing"
+
+
+def cmd_check_stale(args):
+    state = load_state()
+
+    status = container_status()
+    if status is not None and status != "running":
+        raise_problem(state, "container_down", f"container is {status}",
+                      f"The {CONTAINER} container is '{status}', so no cycles run and open "
+                      "positions are unmanaged.\n\nRestart it on the host:\n"
+                      "  cd /srv/trading-bot && docker compose up -d bot")
+    elif status == "running":
+        clear_problem(state, "container_down", "container is running again",
+                      f"The {CONTAINER} container is running again.")
+
+    runs = read_runs(5)
+    if runs:
+        try:
+            from zoneinfo import ZoneInfo
+            tz = ZoneInfo(load_env().get("TZ") or "Europe/Sofia")
+        except Exception:
+            tz = dt.timezone.utc
+        last = parse_ts(runs[-1]["started_at"])
+        age_h = (now_utc() - last).total_seconds() / 3600
+        local = now_utc().astimezone(tz)
+        limit = WEEKDAY_STALE_HOURS if local.weekday() < 5 and local.hour >= 10 else ANY_STALE_HOURS
+        if age_h > limit:
+            raise_problem(state, "cycles_stale", f"no cycle for {age_h:.0f}h",
+                          f"The last trading cycle started {age_h:.1f}h ago ({runs[-1]['run_id']}). "
+                          f"Expected one at least every {limit}h.\n\nContainer: {status}\n\n"
+                          f"Recent runs:\n{fmt_runs(runs)}")
+        else:
+            clear_problem(state, "cycles_stale", "cycles are running again",
+                          f"Latest run: {runs[-1]['run_id']}.")
+    save_state(state)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("send")
+    s.add_argument("--subject", required=True)
+    s.add_argument("--body", default="")
+    s.set_defaults(fn=cmd_send)
+    c = sub.add_parser("check-runs")
+    c.add_argument("--log")
+    c.set_defaults(fn=cmd_check_runs)
+    st = sub.add_parser("check-stale")
+    st.set_defaults(fn=cmd_check_stale)
+    args = p.parse_args()
+    try:
+        args.fn(args)
+    except Exception as e:     # an alerting bug must never take a cycle down with it
+        print(f"alert: {args.cmd} crashed: {e}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

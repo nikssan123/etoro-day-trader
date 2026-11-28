@@ -25,6 +25,14 @@ services:
       ETORO_USER_KEY: ${ETORO_USER_KEY:?set ETORO_USER_KEY in .env}
       # Optional: skip interactive login by billing per token instead.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Long-lived (1 year) subscription token from `claude setup-token`. Preferred over
+      # an interactive `claude login`, whose session expired on 2026-09-04 and silently
+      # failed every cycle for three months.
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      # Failure emails via Resend (bin/alert). Unset = alerts are printed, not sent.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      ALERT_EMAIL_FROM: ${ALERT_EMAIL_FROM:-}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
 
     volumes:
       # The repo itself: code in, data/ and strategy/ out. Living on the host means the

@@ -102,6 +102,10 @@ CLOSED=${CLOSED:-0}
 
 ./bin/etoro stats --quiet >> "$LOG" 2>&1
 
+# Email if this and the previous cycle both failed (and once more when they recover).
+# Exists because an expired Claude login failed every cycle for three months, silently.
+./bin/alert check-runs --log "$LOG" >> "$LOG" 2>&1
+
 echo "=== done cycle=$CYCLE run=$RUN_ID exit=$EXIT_CODE ${DURATION}s opened=$OPENED closed=$CLOSED ===" >> "$LOG"
 
 # Keep 30 days of logs.

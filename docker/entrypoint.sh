@@ -39,9 +39,9 @@ os.chmod(path, 0o600)
 PY
 
 # Fail fast and loudly rather than letting every cycle die one at a time.
-if [[ -z "${ANTHROPIC_API_KEY:-}" ]] && ! grep -q '"oauthAccount"\|"primaryApiKey"' "$CONFIG" 2>/dev/null; then
+if [[ -z "${ANTHROPIC_API_KEY:-}" && -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]] && ! grep -q '"oauthAccount"\|"primaryApiKey"' "$CONFIG" 2>/dev/null; then
     echo "WARNING: no ANTHROPIC_API_KEY set and no saved login found." >&2
-    echo "         Run: docker compose run --rm bot claude login" >&2
+    echo "         Set CLAUDE_CODE_OAUTH_TOKEN in .env (from \`claude setup-token\`)." >&2
 fi
 
 echo "$(date -Is) entrypoint ready (TZ=${TZ:-unset}, repo=$(pwd))"
