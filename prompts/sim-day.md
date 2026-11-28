@@ -1,13 +1,13 @@
 # Cycle: simulated session (backtest)
 
-One cycle, one simulated trading day, at the open. It does everything the live `open`,
-`midday` and `close` cycles do, because there is no later cycle today — the next thing
-that happens after you finish is tomorrow's bar.
+One cycle, one simulated trading day, at the open. It does everything the live
+`premarket`, `open` and `close` cycles do, because there is no later cycle today — the next
+thing that happens after you finish is tomorrow's bar.
 
 > **Forcing function — it applies here exactly as it does live:**
 > If fewer than 5 positions are open and free margin allows, you **MUST** open the
-> top-ranked candidate before this run ends. "Nothing looked good enough" is not a
-> reason. Rank the universe and take the best available candidate; uncertainty is priced
+> top-ranked candidate from `bin/etoro rank` before this run ends. "Nothing looked good
+> enough" is not a reason. Take the best unvetoed candidate; uncertainty is priced
 > through size and the stop, not through inaction. A session that trades nothing produces
 > nothing to learn from, and producing things to learn from is the entire purpose of this
 > run.
@@ -40,49 +40,52 @@ next session nothing.
 tilt ranking and sizing, ignore anything in `hypotheses.md`. Note the ids you applied;
 they go in the trade record as `rules_applied` and are how a rule later gets proven wrong.
 
-### 3. Manage what you hold
-`bin/etoro portfolio` and `data/positions.json` (which carries the thesis you recorded at
-entry). For each open position, decide explicitly:
+### 3. Manage what you hold — mechanically (CLAUDE.md §3b)
+`bin/etoro portfolio` and `data/positions.json`. For each open position run
+`bin/etoro indicators <SYMBOL>`; it reflects **yesterday's close**. Then:
 
-- **Hold** — thesis intact.
-- **Close** — the `invalidation` condition has triggered, or the thesis played out early.
-  `bin/etoro close <position_id> --reason thesis_invalidated`. Do not wait for a stop you
-  already know is wrong. Record the exit immediately, same fields as step 1.
-- **Trail the stop** — up more than 1R, consider `bin/etoro modify <position_id> --stop X`
-  to break-even or below the recent swing low. Raising a stop on a winner is usually
-  right; the simulator will refuse to widen one on a loser.
-- **Time stop** — anything held past 15 sessions that has not reached +5% gets closed
-  (`--reason time_stop`). `bars_held` is in the portfolio output.
+- **Trend exit** — if `last` is below `sma50`, close it now, at today's open:
+  `bin/etoro close <position_id> --reason trend_break`.
+- **Max hold** — held 60 sessions (`bars_held` in the portfolio output): close it with
+  `--reason time_stop`.
+- **Otherwise hold.** Do not close a position because its thesis looks invalidated or to
+  lock in a gain, and do not move its stop. The −8% stop and the +40% backstop target are
+  handled by the simulator overnight.
 
-### 4. Then enter
+Record every exit immediately, same fields as step 1. `thesis_correct` is still graded
+against the `invalidation` you wrote at entry — it just no longer triggers the exit.
+
+### 4. Then enter — take the ranking, veto only with a reason (CLAUDE.md §3a)
 ```bash
-bin/etoro screen --class stock --sort monthly --limit 20
-bin/etoro indicators NVDA
-bin/etoro cost NVDA --settlement cfd --leverage 2
+bin/etoro rank --limit 15        # above SMA20, by 21-session return, as of yesterday's close
+bin/etoro cost REGN --settlement cfd --leverage 2
 bin/etoro order '{"action": "open", ...}'
 ```
-- Everything you see is as of **yesterday's close**; you fill at **today's open**. Check
-  the gap: `bin/etoro quote` shows where it actually opened, and a setup that was clean
-  last night can be extended by the time you own it.
-- 2% of equity, `cfd` at leverage 2 for stocks and ETFs, `real` at leverage 1 for crypto.
-- Stop and target are **prices** and both are required. Default −8% / +15%; if 1.5×ATR14
-  is wider than 8%, use that instead so ordinary noise does not stop you out.
-- Run `bin/etoro cost` first. If `cost_5day_pct_of_margin` exceeds 25% of the expected
-  move × leverage, skip it and log why.
-- Max 3 entries per session, max 8 positions, one position per symbol, no more than 25%
+- **Take candidates in rank order.** Skip one only for a named reason you can see in the
+  data or the rules: a §5 guardrail, the cost gate, an `established` rule, or — among names
+  within ~2 points of `ret21_pct` — prefer `rsi_60_70: true`. WebSearch is disabled here, so
+  the live earnings/news veto is not available; do not invent one from memory. "Too
+  extended" is not a veto. Log every skip as `--type skip` with its reason.
+- Stocks and ETFs only: `cfd` at leverage 2, 2% of equity. Crypto fails the cost gate.
+- Stop and target are **prices** and both are required: use `stop` (−8%, or 1.5×ATR14 if
+  wider) and `backstop_target` (+40%) from the rank output, re-based on today's open if it
+  gapped (`bin/etoro quote`).
+- Run `bin/etoro cost` first and compute `cost_r = entry_cost_usd × 2 ÷ risk_r`
+  (CLAUDE.md §3). Skip above 0.15R and log why.
+- Max 2 entries per session, max 8 positions, one position per symbol, no more than 25%
   of equity in one sector, at least 20% free margin. The simulator enforces the first
   four and will tell you which guardrail it rejected an order on.
 
 ### 5. Record every entry, immediately
 The full tag set from CLAUDE.md §7: `setup` (one of `breakout`, `pullback`, `momentum`,
-`mean_reversion`, `catalyst`), `signals` as snake_case tags, `thesis`, `invalidation`,
+`mean_reversion`, `catalyst`), `signals` from the closed vocabulary in §7 (including the
+`rank_top3` / `rank_4_10` / `rank_gt_10` origin tag), `thesis`, `invalidation`,
 `conviction` 1–5, `expected_hold_days`, `expected_move_pct`, `entry_rate`, `stop`,
 `target`, `risk_r`, `rules_applied`.
 
-**Reuse signal tag spellings from previous trades.** `above_sma50` and `price_above_sma50`
+**Use only the tag spellings in the §7 table.** `above_sma50` and `price_above_sma50`
 are two cohorts of one instead of one cohort of two, and cohorts of one are what stop the
-statistics ever reaching a tier that can change behaviour. `bin/etoro stats` shows which
-tags already exist.
+statistics ever reaching a tier that can change behaviour.
 
 `conviction` is mandatory and must mean something — it is what makes it possible to find
 out later whether your confidence is calibrated or noise.

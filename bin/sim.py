@@ -168,6 +168,12 @@ class Sim:
 
     # -- persistence ------------------------------------------------------
 
+    @property
+    def max_entries_per_day(self):
+        # Live dropped from 3 to 2 on 2026-11-29. Runs created before then have no key and
+        # keep 3, so re-running them reproduces their recorded results.
+        return self.config.get("max_entries_per_day", 3)
+
     def save(self):
         tmp = self.dir / "state.json.tmp"
         tmp.write_text(json.dumps(self.state, indent=2, default=str) + "\n")
@@ -369,8 +375,9 @@ class Sim:
         if any(p["symbol"] == symbol for p in self.state["positions"]):
             die(f"already holding {symbol} — guardrail 3, one position per instrument")
         entries_today = self.state["entries_by_date"].get(self.date, 0)
-        if entries_today >= 3:
-            die(f"daily entry cap reached ({entries_today}/3 on {self.date}) — guardrail 5")
+        if entries_today >= self.max_entries_per_day:
+            die(f"daily entry cap reached ({entries_today}/{self.max_entries_per_day} on "
+                f"{self.date}) — guardrail 5")
 
         notional = amount * leverage
         cost = self.costs_for(symbol, settlement)
@@ -638,6 +645,37 @@ def sim_screen(args):
            "count": len(rows[:args.limit]), "items": rows[:args.limit], "simulated": True})
 
 
+def sim_rank(args):
+    """`bin/etoro rank` as of the simulated date: the same scoring function as live, fed
+    the 60 candles before today from the cache instead of 140 API calls."""
+    import importlib
+    etoro = importlib.import_module("etoro_cli")
+    sim = _sim()
+    out, scanned = [], 0
+    for symbol, meta in sim.history.index().get("symbols", {}).items():
+        asset_class = meta.get("asset_class", "stock")
+        if asset_class not in ("stock", "etf"):
+            continue
+        candles = sim.visible(symbol)[-60:]
+        if len(candles) < 22:
+            continue      # not listed yet at this point in history
+        scanned += 1
+        shaped = [{"open": c["o"], "high": c["h"], "low": c["l"], "close": c["c"],
+                   "volume": c["v"]} for c in candles]
+        row = {"symbol": symbol, "instrument_id": meta.get("instrument_id"),
+               "asset_class": asset_class, "tradable": sim.tradable(symbol)}
+        try:
+            scored = etoro.rank_candidate(row, shaped)
+        except SystemExit:
+            continue
+        if scored:
+            out.append(scored)
+    result = etoro.rank_result(out, scanned, [], args.limit, _iso(_d(sim.date)))
+    result["simulated"] = True
+    etoro.write_json("rank.json", result)
+    _emit(result)
+
+
 def sim_quote(args):
     sim = _sim()
     out = []
@@ -818,6 +856,7 @@ def sim_universe(args):
 
 OVERRIDES = {
     "screen": sim_screen,
+    "rank": sim_rank,
     "quote": sim_quote,
     "candles": sim_candles,
     "indicators": sim_indicators,

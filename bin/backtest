@@ -183,7 +183,7 @@ bin/etoro order '{"action": "open", "transaction": "buy", "symbol": "NVDA",
   "settlementType": "cfd", "orderType": "mkt", "leverage": 2, "amount": 2000.0,
   "orderCurrency": "usd", "stopLossRate": 198.1, "takeProfitRate": 247.6,
   "stopLossType": "fixed"}'
-bin/etoro close 900001 --reason thesis_invalidated
+bin/etoro close 900001 --reason trend_break
 bin/etoro modify 900001 --stop 205.0
 ```
 
@@ -261,6 +261,7 @@ def cmd_init(args):
     config = {
         "name": args.name, "start": start, "end": end,
         "starting_equity": args.equity, "model": args.model,
+        "max_entries_per_day": args.max_entries,
         "calendar_symbol": "SPY",
         "history_dir": str(HISTORY),
         "weekly_review": not args.freeze_rules,
@@ -433,7 +434,7 @@ def policy_momentum(sim, seed=None):
     """
     etoro = load_etoro()
     while len(sim.state["positions"]) < 5:
-        if sim.state["entries_by_date"].get(sim.date, 0) >= 3:
+        if sim.state["entries_by_date"].get(sim.date, 0) >= sim.max_entries_per_day:
             return
         held = {p["symbol"] for p in sim.state["positions"]}
         ranked = []
@@ -759,6 +760,8 @@ def main():
     p.add_argument("--end", help="YYYY-MM-DD (default: last cached candle)")
     p.add_argument("--equity", type=float, default=101000.0)
     p.add_argument("--model", default="sonnet")
+    p.add_argument("--max-entries", type=int, default=2,
+                   help="daily entry cap (live: 2; runs before 2026-11-29 used 3)")
     p.add_argument("--rules-from", help="start from another run's learned rules.md")
     p.add_argument("--freeze-rules", action="store_true",
                    help="no weekly review — rules stay fixed (use for the test window)")

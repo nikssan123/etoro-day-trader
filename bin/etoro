@@ -313,6 +313,43 @@ def cmd_screen(args):
           "count": len(rows[:args.limit]), "items": rows[:args.limit]})
 
 
+def rank_candidate(row, candles):
+    """Score one instrument for the mechanical ranking, or None if it is not eligible.
+
+    `candles` are chronological OHLCV dicts in the API's shape (open/high/low/close/volume).
+    Shared by the live `rank` and the backtester's simulated one (bin/sim.py), so a rank
+    seen in a backtest and a rank seen live cannot drift apart.
+    """
+    ind = compute_indicators(candles)
+    closes = [c["close"] for c in candles if c.get("close") is not None]
+    if len(closes) < 22 or not ind["above_sma20"]:
+        return None
+    atr_pct = ind.get("atr_pct") or 0
+    stop_pct = round(max(8.0, 1.5 * atr_pct), 2)
+    return {
+        "symbol": row["symbol"], "instrument_id": row["instrument_id"],
+        "asset_class": row["asset_class"], "tradable": row.get("tradable"),
+        "ret21_pct": round((closes[-1] / closes[-22] - 1) * 100, 2),
+        "last": ind["last"], "rsi14": ind["rsi14"],
+        "rsi_60_70": 60 <= ind["rsi14"] < 70,
+        "dist_from_sma20_pct": ind["dist_from_sma20_pct"],
+        "above_sma50": ind["above_sma50"], "sma50": ind["sma50"],
+        "atr_pct": atr_pct,
+        "stop_pct": stop_pct,
+        "stop": round(ind["last"] * (1 - stop_pct / 100), 4),
+        "backstop_target": round(ind["last"] * 1.40, 4),
+    }
+
+
+def rank_result(items, scanned, failed, limit, ranked_at):
+    items = sorted(items, key=lambda r: -r["ret21_pct"])
+    for n, r in enumerate(items, 1):
+        r["rank"] = n
+    return {"ranked_at": ranked_at, "method": "above SMA20, by 21-session return",
+            "eligible": len(items), "scanned": scanned, "failed": failed,
+            "items": items[:limit]}
+
+
 def cmd_rank(args):
     """The mechanical entry ranking: stocks/ETFs above their 20-day SMA, ordered by
     21-session return. `bin/study entries` found this beats every discretionary-looking
@@ -320,48 +357,24 @@ def cmd_rank(args):
     takes from the top of this list and uses judgement only to VETO (CLAUDE.md §3a).
 
     One candle request per symbol (~140), paced under the 120/60s market-data budget, so
-    this takes 2-3 minutes. The result is cached in data/rank.json for later cycles.
+    this takes 2-3 minutes. The result is cached in data/rank.json for later cycles. In a
+    backtest bin/sim.py answers this command from the candle cache instead.
     """
-    if os.environ.get("ETORO_SIM_DIR"):
-        die("rank has no simulated counterpart: in a backtest it would read live candles")
     rows = [r for r in load_universe()["instruments"] if r["asset_class"] in ("stock", "etf")]
     out, failed = [], []
     for i, row in enumerate(rows):
         if i:
             time.sleep(args.pace)
         try:
-            candles = fetch_candles(row["instrument_id"], "OneDay", 60)
-            ind = compute_indicators(candles)
+            scored = rank_candidate(row, fetch_candles(row["instrument_id"], "OneDay", 60))
         except (SystemExit, Exception):  # noqa: B014 - one bad symbol must not stop the scan
             failed.append(row["symbol"])
             continue
-        closes = [c["close"] for c in candles if c.get("close") is not None]
-        if len(closes) < 22 or not ind["above_sma20"]:
-            continue
-        atr_pct = ind.get("atr_pct") or 0
-        stop_pct = round(max(8.0, 1.5 * atr_pct), 2)
-        out.append({
-            "symbol": row["symbol"], "instrument_id": row["instrument_id"],
-            "asset_class": row["asset_class"], "tradable": row.get("tradable"),
-            "ret21_pct": round((closes[-1] / closes[-22] - 1) * 100, 2),
-            "last": ind["last"], "rsi14": ind["rsi14"],
-            "rsi_60_70": 60 <= ind["rsi14"] < 70,
-            "dist_from_sma20_pct": ind["dist_from_sma20_pct"],
-            "above_sma50": ind["above_sma50"], "sma50": ind["sma50"],
-            "atr_pct": atr_pct,
-            "stop_pct": stop_pct,
-            "stop": round(ind["last"] * (1 - stop_pct / 100), 4),
-            "backstop_target": round(ind["last"] * 1.40, 4),
-        })
-    out.sort(key=lambda r: -r["ret21_pct"])
-    for n, r in enumerate(out, 1):
-        r["rank"] = n
-    result = {"ranked_at": now_iso(), "method": "above SMA20, by 21-session return",
-              "eligible": len(out), "scanned": len(rows), "failed": failed,
-              "items": out[:args.limit]}
+        if scored:
+            out.append(scored)
+    result = rank_result(out, len(rows), failed, args.limit, now_iso())
     write_json("rank.json", result)
     emit(result)
-
 
 def resolve(symbol):
     """Symbol -> instrument record. Uses the cached universe when possible, since the
@@ -1027,7 +1040,7 @@ def main():
     p = sub.add_parser("close", help="close a position (backtest only; live goes via MCP)")
     p.add_argument("position_id")
     p.add_argument("--reason", default="manual",
-                   help="stop_hit|target_hit|thesis_invalidated|time_stop|risk_management|manual")
+                   help="stop_hit|target_hit|trend_break|time_stop|risk_management|manual")
     p.set_defaults(func=cmd_close)
 
     p = sub.add_parser("modify", help="move a stop/target (backtest only; live goes via MCP)")
