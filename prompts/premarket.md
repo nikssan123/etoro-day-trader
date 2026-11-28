@@ -11,35 +11,33 @@ made from prepared work rather than improvised in the first minutes of the sessi
 2. `bin/etoro portfolio` and read `data/positions.json` — know what you already hold and why.
 3. Read `strategy/rules.md`. Note which rules are `established` (they veto) and which are
    `provisional` (they only tilt ranking).
-4. `bin/etoro screen --class stock --sort monthly --limit 25` and
-   `bin/etoro screen --class crypto --sort weekly --limit 10`.
-5. For the 8–12 most interesting names, run `bin/etoro indicators <SYMBOL>`. Look for a real
-   setup, not just a big number: trend structure, distance from SMA20 (extended entries are a
-   known way to lose), RSI, ATR as a stop guide, volume confirmation.
-6. Use `WebSearch` for anything that would change the read: earnings this week, sector news,
-   macro events, obvious catalysts. Check earnings dates — holding through an earnings print is
-   a coin flip, not a thesis.
-7. Rank the candidates and write `data/watchlist.json`:
+4. `bin/etoro rank --limit 15` — the mechanical ranking (CLAUDE.md §3a). Takes 2–3 minutes and
+   caches to `data/rank.json`. **This order is the ranking**; your job is to veto, not to re-rank.
+   Skip crypto entirely (it fails the cost gate, CLAUDE.md §3).
+5. For the top ~10, use `WebSearch` to check for vetoes only: earnings or another binary event
+   in the next 5 sessions, or news that breaks the trend's premise. "Looks extended" is not a veto.
+6. Write `data/watchlist.json` in rank order, with vetoed names removed and each removal logged
+   as `--type skip` with its reason. Use `stop` from the rank output (−8%, or 1.5×ATR if wider)
+   and `backstop_target` (+40%) as `target`:
 
 ```json
 {"updated_at": "<ISO-8601 UTC>",
  "candidates": [
    {"symbol": "NVDA", "instrument_id": 1137, "asset_class": "stock", "score": 8.5,
-    "setup": "breakout", "signals": ["above_sma50", "rsi_62", "vol_2x"],
+    "setup": "momentum", "signals": ["rank_top3", "above_sma20", "above_sma50", "rsi_60_70"],
     "thesis": "...", "invalidation": "...", "stop": 198.1, "target": 247.6,
     "conviction": 3, "notes": "earnings 2026-08-20, exit before"}]}
 ```
 
-Rank at least 8 candidates. The `open` cycle is required to trade, so leaving it a thin or
-low-quality list guarantees a bad entry — this list is where trade quality is actually decided.
+Leave at least 5 unvetoed candidates so the `open` cycle has something to take.
 
-8. Log one event: `bin/etoro log-event --run-id <RUN_ID> --cycle premarket --type note
+7. Log one event: `bin/etoro log-event --run-id <RUN_ID> --cycle premarket --type note
    --reason "watchlist rebuilt, N candidates"`.
 
 ## Also
 
-If any open position's thesis has been invalidated by overnight news, say so explicitly in your
-summary and flag it for the `open` cycle to close.
+Note any open position whose close was below its 50-day SMA yesterday — the `open` cycle closes
+it (`trend_break`, CLAUDE.md §3b). News alone is not an exit reason.
 
 Finish with a short summary: the top 3 candidates and why, plus anything that changes the
 outlook for what you already hold.

@@ -6,10 +6,13 @@
 #
 # Read by supercronic (see Dockerfile). Standard 5-field cron: min hour dom mon dow
 
-12  9  * * 1-5   /app/bin/trade-cycle.sh overnight
+#
+# Three weekday cycles, down from five (2026-11-29). `overnight` traded only crypto, which now
+# fails the cost gate, and `midday` existed for discretionary exits, which CLAUDE.md §3b
+# removed; exits are mechanical on daily closes, so the close cycle covers them. Server-side
+# stops still protect positions between cycles. The prompts are kept for manual runs.
  7 13  * * 1-5   /app/bin/trade-cycle.sh premarket
 47 16  * * 1-5   /app/bin/trade-cycle.sh open
-33 19  * * 1-5   /app/bin/trade-cycle.sh midday
 47 22  * * 1-5   /app/bin/trade-cycle.sh close
 15 12  * * 6     /app/bin/trade-cycle.sh weekly
 15 12  1 * *     /app/bin/trade-cycle.sh monthly

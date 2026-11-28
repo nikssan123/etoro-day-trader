@@ -25,3 +25,6 @@ dashboard/*/dist/
 data/history/
 backtests/
 strategy/*.md.bak-*
+
+# Mechanical entry ranking, rebuilt every premarket cycle (bin/etoro rank)
+data/rank.json

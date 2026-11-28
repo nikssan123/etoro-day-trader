@@ -38,8 +38,8 @@ CONTAINER = "trading-bot"
 
 FAIL_THRESHOLD = 2          # consecutive failed cycles before alerting
 REMIND_HOURS = 24
-WEEKDAY_STALE_HOURS = 13    # longest normal weekday gap is close 22:47 -> overnight 09:12
-ANY_STALE_HOURS = 48        # longest normal gap is Sat 12:15 weekly -> Mon 09:12
+WEEKDAY_STALE_HOURS = 20    # longest weekday gap: close 22:47 -> premarket 13:07 (14.3h)
+ANY_STALE_HOURS = 56        # longest normal gap: Sat 12:15 weekly -> Mon 13:07 premarket (~49h)
 
 
 # ------------------------------------------------------------------ config / send
@@ -246,7 +246,8 @@ def cmd_check_stale(args):
         last = parse_ts(runs[-1]["started_at"])
         age_h = (now_utc() - last).total_seconds() / 3600
         local = now_utc().astimezone(tz)
-        limit = WEEKDAY_STALE_HOURS if local.weekday() < 5 and local.hour >= 10 else ANY_STALE_HOURS
+        # Weekday rule only once that day's premarket cycle should have run.
+        limit = WEEKDAY_STALE_HOURS if local.weekday() < 5 and local.hour >= 14 else ANY_STALE_HOURS
         if age_h > limit:
             raise_problem(state, "cycles_stale", f"no cycle for {age_h:.0f}h",
                           f"The last trading cycle started {age_h:.1f}h ago ({runs[-1]['run_id']}). "

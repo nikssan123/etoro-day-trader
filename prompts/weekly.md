@@ -50,7 +50,8 @@ great win rate means nothing. The tier system exists because a confident, wrong 
 than no rule at all — it will actively misdirect every future cycle. **If the week's evidence
 supports no new rule, create no new rule and say so.** That is a successful review.
 
-Also manage crypto positions as in the `overnight` cycle if any need attention.
+Quote `vs_benchmark` from `bin/etoro stats` (account vs S&P 500, excess, beta, alpha) in the
+summary — expectancy without the market comparison can mistake a rally for skill.
 
 Finish with: the week's expectancy in R, rules changed and why, the largest recurring error
 category, and one concrete thing to do differently next week.

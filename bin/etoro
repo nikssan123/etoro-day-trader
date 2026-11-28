@@ -313,6 +313,56 @@ def cmd_screen(args):
           "count": len(rows[:args.limit]), "items": rows[:args.limit]})
 
 
+def cmd_rank(args):
+    """The mechanical entry ranking: stocks/ETFs above their 20-day SMA, ordered by
+    21-session return. `bin/study entries` found this beats every discretionary-looking
+    filter tried (extension caps, trend stacks, SPY regime) over 2023-2026, so the agent
+    takes from the top of this list and uses judgement only to VETO (CLAUDE.md §3a).
+
+    One candle request per symbol (~140), paced under the 120/60s market-data budget, so
+    this takes 2-3 minutes. The result is cached in data/rank.json for later cycles.
+    """
+    if os.environ.get("ETORO_SIM_DIR"):
+        die("rank has no simulated counterpart: in a backtest it would read live candles")
+    rows = [r for r in load_universe()["instruments"] if r["asset_class"] in ("stock", "etf")]
+    out, failed = [], []
+    for i, row in enumerate(rows):
+        if i:
+            time.sleep(args.pace)
+        try:
+            candles = fetch_candles(row["instrument_id"], "OneDay", 60)
+            ind = compute_indicators(candles)
+        except (SystemExit, Exception):  # noqa: B014 - one bad symbol must not stop the scan
+            failed.append(row["symbol"])
+            continue
+        closes = [c["close"] for c in candles if c.get("close") is not None]
+        if len(closes) < 22 or not ind["above_sma20"]:
+            continue
+        atr_pct = ind.get("atr_pct") or 0
+        stop_pct = round(max(8.0, 1.5 * atr_pct), 2)
+        out.append({
+            "symbol": row["symbol"], "instrument_id": row["instrument_id"],
+            "asset_class": row["asset_class"], "tradable": row.get("tradable"),
+            "ret21_pct": round((closes[-1] / closes[-22] - 1) * 100, 2),
+            "last": ind["last"], "rsi14": ind["rsi14"],
+            "rsi_60_70": 60 <= ind["rsi14"] < 70,
+            "dist_from_sma20_pct": ind["dist_from_sma20_pct"],
+            "above_sma50": ind["above_sma50"], "sma50": ind["sma50"],
+            "atr_pct": atr_pct,
+            "stop_pct": stop_pct,
+            "stop": round(ind["last"] * (1 - stop_pct / 100), 4),
+            "backstop_target": round(ind["last"] * 1.40, 4),
+        })
+    out.sort(key=lambda r: -r["ret21_pct"])
+    for n, r in enumerate(out, 1):
+        r["rank"] = n
+    result = {"ranked_at": now_iso(), "method": "above SMA20, by 21-session return",
+              "eligible": len(out), "scanned": len(rows), "failed": failed,
+              "items": out[:args.limit]}
+    write_json("rank.json", result)
+    emit(result)
+
+
 def resolve(symbol):
     """Symbol -> instrument record. Uses the cached universe when possible, since the
     cache already holds the resolved instrument id."""
@@ -751,6 +801,44 @@ def cohort_stats(trades):
     }
 
 
+def benchmark_comparison(symbol="SPX500"):
+    """Account vs the index over the same days: total return, excess, beta and alpha.
+
+    Built from equity.jsonl (one sample per cycle) and benchmark.jsonl (one per cycle,
+    recorded by trade-cycle.sh), reduced to the last sample of each UTC date that both
+    files cover. A 60% win rate in a rally that lifted everything is not skill; this is
+    the number that tells the two apart.
+    """
+    def daily(rows, value):
+        out = {}
+        for r in rows:
+            v = value(r)
+            if r.get("ts") and v:
+                out[r["ts"][:10]] = v
+        return out
+
+    eq = daily(read_jsonl("equity.jsonl"), lambda r: r.get("equity"))
+    bm = daily(read_jsonl("benchmark.jsonl"), lambda r: (r.get("prices") or {}).get(symbol))
+    days = sorted(set(eq) & set(bm))
+    if len(days) < 2:
+        return {"benchmark": symbol, "days": len(days), "note": "not enough overlapping samples yet"}
+    acct = (eq[days[-1]] / eq[days[0]] - 1) * 100
+    index = (bm[days[-1]] / bm[days[0]] - 1) * 100
+    result = {"benchmark": symbol, "since": days[0], "until": days[-1], "days": len(days),
+              "account_return_pct": round(acct, 2), "benchmark_return_pct": round(index, 2),
+              "excess_return_pct": round(acct - index, 2), "beta": None, "alpha_annual_pct": None}
+    ra = [eq[days[i]] / eq[days[i - 1]] - 1 for i in range(1, len(days))]
+    rb = [bm[days[i]] / bm[days[i - 1]] - 1 for i in range(1, len(days))]
+    if len(ra) >= 20 and statistics.pvariance(rb) > 0:
+        ma, mb = statistics.mean(ra), statistics.mean(rb)
+        beta = sum((a - ma) * (b - mb) for a, b in zip(ra, rb)) / len(ra) / statistics.pvariance(rb)
+        result["beta"] = round(beta, 3)
+        result["alpha_annual_pct"] = round((ma - beta * mb) * 252 * 100, 2)
+    else:
+        result["note"] = "beta/alpha need 20+ overlapping daily samples"
+    return result
+
+
 def cmd_stats(args):
     closed = [t for t in latest_trades().values()
               if t.get("status") == "closed" and t.get("outcome_r") is not None]
@@ -809,6 +897,7 @@ def cmd_stats(args):
             # If losers routinely showed good profit first, exits are too slow.
             "avg_mfe_r_of_losers": round(statistics.mean(mfe_losers), 3) if mfe_losers else None,
         },
+        "vs_benchmark": benchmark_comparison(),
         "tier_thresholds": {"hypothesis": "n<10 — changes nothing",
                             "provisional": "n>=10 — may adjust ranking/sizing, may not veto",
                             "established": "n>=30 — may veto a setup"},
@@ -863,6 +952,11 @@ def main():
     p.add_argument("symbol")
     p.add_argument("--lookback", type=int, default=60)
     p.set_defaults(func=cmd_indicators)
+
+    p = sub.add_parser("rank", help="mechanical entry ranking (above SMA20, by 21d return)")
+    p.add_argument("--limit", type=int, default=15)
+    p.add_argument("--pace", type=float, default=0.1, help="seconds between candle requests")
+    p.set_defaults(func=cmd_rank)
 
     p = sub.add_parser("cost", help="what-if cost of an order (places nothing)")
     p.add_argument("symbol")

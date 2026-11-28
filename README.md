@@ -156,13 +156,19 @@ read-only — there is no endpoint that can trade, so exposing it cannot cost mo
 
 | Cycle | When | Model | Purpose |
 |---|---|---|---|
-| `overnight` | 09:12 weekdays | Sonnet | Crypto only — stocks are shut |
-| `premarket` | 13:07 weekdays | Sonnet | Research; rebuild the ranked watchlist |
-| `open` | 16:47 weekdays | Sonnet | **Primary entry window** |
-| `midday` | 19:33 weekdays | Sonnet | Manage positions, trail stops |
-| `close` | 22:47 weekdays | Sonnet | Exit, then **grade every trade closed today** |
+| `premarket` | 13:07 weekdays | Sonnet | `bin/etoro rank`, veto check, rebuild the watchlist |
+| `open` | 16:47 weekdays | Sonnet | **Primary entry window**; trend exits from yesterday's close |
+| `close` | 22:47 weekdays | Sonnet | Trend exits, then **grade every trade closed today** |
 | `weekly` | Sat 12:15 | Opus | Turn statistics into rules |
 | `monthly` | 1st of month 12:15 | Opus | Improvement report vs benchmark |
+
+`overnight` and `midday` were dropped from the schedule on 2026-11-29 (crypto fails the cost gate;
+exits are mechanical on daily closes). Their prompts remain for manual runs.
+
+Exit and entry rules come from `bin/study`, a deterministic event study over the cached daily
+candles (`bin/backtest fetch --refresh` first): `bin/study exits` compares exit rules,
+`bin/study entries --exit <rule>` compares entry filters. It costs no tokens — change the
+rules in CLAUDE.md §3a/§3b only on its evidence.
 
 On a server the same schedule is driven by `docker/crontab` via supercronic; on a Mac it is
 driven by launchd (`bin/install-schedule.sh`). launchd rather than cron on macOS because cron

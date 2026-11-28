@@ -60,6 +60,9 @@ echo "=== $STARTED_AT  cycle=$CYCLE  run=$RUN_ID  model=$MODEL ===" >> "$LOG"
 # reads a current portfolio and every cycle contributes an MAE/MFE data point.
 ./bin/etoro snapshot >> "$LOG" 2>&1
 ./bin/etoro mark     >> "$LOG" 2>&1
+# One S&P 500 / Nasdaq / BTC sample per cycle, so `stats` can compare the account with the
+# market over the same days (vs_benchmark).
+./bin/etoro benchmark >> "$LOG" 2>&1
 
 PROMPT="$(cat "$PROMPT_FILE")
 

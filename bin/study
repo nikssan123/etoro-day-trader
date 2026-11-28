@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Deterministic rule studies on the cached daily candles: which exits and which entry
+filters actually earn money. No agent and no API calls, so it costs nothing to run.
+
+    bin/backtest fetch --refresh     # refresh data/history first
+    bin/study exits                  # compare exit rules on the control's entries
+    bin/study entries --exit trail3  # compare entry filters under one exit rule
+    bin/study exits --json           # machine-readable
+
+Method (an event study, not a portfolio sim):
+  * Each session, rank stocks/ETFs (no crypto) that pass the entry filter by 21-session
+    return and take the top 3. A symbol is not re-entered while a trade on it is still
+    open, so one long trend is not counted twenty times.
+  * Signal on the close, fill at the NEXT session's open. Stops and targets resolve
+    against each day's high/low; when both are touched on the same day the stop is
+    assumed first (conservative). A gap through a stop fills at the open.
+  * Costs: COST_PCT of notional per side (stock CFD ~0.23% measured live, see CLAUDE.md §3).
+  * Unit: R8 = an 8% adverse move on the position, i.e. the live bot's 1R. Every exit
+    rule is scored in the same unit so they are comparable even though their stops differ.
+
+Biases that remain, so read the numbers RELATIVE to each other, not as absolutes:
+  * Survivorship: config/universe.txt is today's large caps.
+  * Daily bars only: no intraday sequencing.
+  * Overlapping trades are correlated, so n overstates the effective sample.
+"""
+
+import argparse
+import json
+import statistics
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+HISTORY = REPO / "data" / "history"
+
+COST_PCT = 0.25        # per side, % of notional
+TOP_N = 3              # entries per session
+R_UNIT = 8.0           # % move that equals 1R (live sizing)
+
+
+# ------------------------------------------------------------------ data
+
+def load():
+    index = json.loads((HISTORY / "_index.json").read_text())["symbols"]
+    data = {}
+    for sym, meta in index.items():
+        if meta.get("asset_class") == "crypto":
+            continue
+        candles = json.loads((HISTORY / f"{sym}.json").read_text())["candles"]
+        candles = [c for c in candles if c.get("c")]
+        if len(candles) < 260:
+            continue
+        data[sym] = candles
+    return data
+
+
+def indicators(candles):
+    """Per-day arrays: sma20, sma50, sma200, atr14, rsi14, ret21, ret_12_1."""
+    n = len(candles)
+    c = [x["c"] for x in candles]
+    h = [x["h"] for x in candles]
+    lo = [x["l"] for x in candles]
+    out = {k: [None] * n for k in ("sma20", "sma50", "sma200", "atr14", "rsi14", "ret21", "ret_12_1", "hh20")}
+    tr = [None] + [max(h[i] - lo[i], abs(h[i] - c[i - 1]), abs(lo[i] - c[i - 1])) for i in range(1, n)]
+    gains = [0.0] + [max(c[i] - c[i - 1], 0) for i in range(1, n)]
+    losses = [0.0] + [max(c[i - 1] - c[i], 0) for i in range(1, n)]
+    ag = al = None
+    for i in range(n):
+        for k, w in (("sma20", 20), ("sma50", 50), ("sma200", 200)):
+            if i >= w - 1:
+                out[k][i] = sum(c[i - w + 1:i + 1]) / w
+        if i >= 14:
+            out["atr14"][i] = sum(tr[i - 13:i + 1]) / 14
+            if ag is None:
+                ag, al = sum(gains[1:15]) / 14, sum(losses[1:15]) / 14
+            else:
+                ag, al = (ag * 13 + gains[i]) / 14, (al * 13 + losses[i]) / 14
+            out["rsi14"][i] = 100.0 if al == 0 else 100 - 100 / (1 + ag / al)
+        if i >= 21:
+            out["ret21"][i] = c[i] / c[i - 21] - 1
+        if i >= 252:
+            out["ret_12_1"][i] = c[i - 21] / c[i - 252] - 1
+        if i >= 19:
+            out["hh20"][i] = max(h[i - 19:i + 1])
+    return out
+
+
+# ------------------------------------------------------------------ entry filters
+# Each takes (ind, i, close, spy_ok) and returns True if the name is eligible on day i.
+
+def _ext(ind, i, close):
+    return (close / ind["sma20"][i] - 1) * 100 if ind["sma20"][i] else None
+
+
+ENTRY_FILTERS = {
+    "control":      lambda ind, i, c, spy: ind["sma20"][i] and c > ind["sma20"][i],
+    "ext_lt_9":     lambda ind, i, c, spy: ind["sma20"][i] and c > ind["sma20"][i] and _ext(ind, i, c) < 9,
+    "ext_lt_5":     lambda ind, i, c, spy: ind["sma20"][i] and c > ind["sma20"][i] and _ext(ind, i, c) < 5,
+    "rsi_60_70":    lambda ind, i, c, spy: ind["sma20"][i] and c > ind["sma20"][i] and ind["rsi14"][i] and 60 <= ind["rsi14"][i] < 70,
+    "rsi_lt_70":    lambda ind, i, c, spy: ind["sma20"][i] and c > ind["sma20"][i] and ind["rsi14"][i] and ind["rsi14"][i] < 70,
+    "trend_stack":  lambda ind, i, c, spy: ind["sma200"][i] and c > ind["sma20"][i] > ind["sma50"][i] > ind["sma200"][i],
+    "spy_regime":   lambda ind, i, c, spy: spy and ind["sma20"][i] and c > ind["sma20"][i],
+    "stack_ext9_regime": lambda ind, i, c, spy: spy and ind["sma200"][i] and c > ind["sma20"][i] > ind["sma50"][i] > ind["sma200"][i] and _ext(ind, i, c) < 9,
+}
+
+RANKERS = {
+    "ret21":    lambda ind, i: ind["ret21"][i],
+    "ret_12_1": lambda ind, i: ind["ret_12_1"][i],
+}
+
+
+# ------------------------------------------------------------------ exit rules
+# Each is a dict of parameters interpreted by simulate().
+
+EXITS = {
+    # what the live bot does today
+    "bracket_8_15_ts15": {"stop_pct": 8, "target_pct": 15, "time_stop": (15, 5)},
+    "bracket_8_15":      {"stop_pct": 8, "target_pct": 15},
+    "bracket_atr_15":    {"stop_pct": 8, "stop_atr": 1.5, "target_pct": 15, "time_stop": (15, 5)},
+    "bracket_8_25":      {"stop_pct": 8, "target_pct": 25},
+    "bracket_5_15":      {"stop_pct": 5, "target_pct": 15},
+    # trend-following: no fixed target, let winners run
+    "trail2":            {"stop_pct": 8, "trail_atr": 2.0, "max_hold": 60},
+    "trail3":            {"stop_pct": 8, "trail_atr": 3.0, "max_hold": 60},
+    "be_then_trail3":    {"stop_pct": 8, "breakeven_at_pct": 8, "trail_atr": 3.0, "trail_after_pct": 8, "max_hold": 60},
+    "sma20_close":       {"stop_pct": 8, "exit_below": "sma20", "max_hold": 60},
+    "sma50_close":       {"stop_pct": 8, "exit_below": "sma50", "max_hold": 60},
+}
+
+
+def simulate(candles, ind, entry_i, rule):
+    """Trade opened at the open of entry_i. Returns (exit_i, ret_pct gross, reason)."""
+    entry = candles[entry_i]["o"]
+    atr = ind["atr14"][entry_i - 1] or 0
+    stop_dist = entry * rule["stop_pct"] / 100
+    if rule.get("stop_atr") and atr:
+        stop_dist = max(stop_dist, rule["stop_atr"] * atr)
+    stop = entry - stop_dist
+    target = entry * (1 + rule["target_pct"] / 100) if rule.get("target_pct") else None
+    max_hold = rule.get("max_hold", 120)
+    highest_close = entry
+    n = len(candles)
+    for j in range(entry_i, min(n, entry_i + max_hold)):
+        bar = candles[j]
+        # 1. stop (gap-aware)
+        if bar["l"] <= stop:
+            return j, ((min(bar["o"], stop) if j > entry_i else stop) / entry - 1) * 100, "stop"
+        # 2. target
+        if target and bar["h"] >= target:
+            return j, ((max(bar["o"], target) if j > entry_i else target) / entry - 1) * 100, "target"
+        close = bar["c"]
+        held = j - entry_i + 1
+        # 3. close-based exits fill at the next open
+        if rule.get("exit_below") and ind[rule["exit_below"]][j] and close < ind[rule["exit_below"]][j]:
+            k = min(j + 1, n - 1)
+            return k, (candles[k]["o"] / entry - 1) * 100, "trend_break"
+        if rule.get("time_stop"):
+            days, min_gain = rule["time_stop"]
+            if held >= days and (close / entry - 1) * 100 < min_gain:
+                k = min(j + 1, n - 1)
+                return k, (candles[k]["o"] / entry - 1) * 100, "time_stop"
+        # 4. ratchet the stop for tomorrow
+        highest_close = max(highest_close, close)
+        gain_pct = (highest_close / entry - 1) * 100
+        if rule.get("breakeven_at_pct") and gain_pct >= rule["breakeven_at_pct"]:
+            stop = max(stop, entry)
+        if rule.get("trail_atr") and ind["atr14"][j] and gain_pct >= rule.get("trail_after_pct", 0):
+            stop = max(stop, highest_close - rule["trail_atr"] * ind["atr14"][j])
+    j = min(n - 1, entry_i + max_hold - 1)
+    if j == n - 1 and entry_i + max_hold - 1 > n - 1:
+        return None   # still open at the end of the data: excluded, not marked
+    return j, (candles[j]["c"] / entry - 1) * 100, "max_hold"
+
+
+# ------------------------------------------------------------------ study
+
+_IND_CACHE = {}
+
+def run(data, entry_filter, exit_rule, ranker="ret21"):
+    dates = sorted({c["d"] for cs in data.values() for c in cs})
+    if id(data) not in _IND_CACHE:
+        _IND_CACHE[id(data)] = {s: indicators(cs) for s, cs in data.items()}
+    inds = _IND_CACHE[id(data)]
+    pos = {s: {c["d"]: i for i, c in enumerate(cs)} for s, cs in data.items()}
+    spy = data.get("SPY")
+    spy_ok = {}
+    if spy:
+        si = inds["SPY"]
+        for i, c in enumerate(spy):
+            spy_ok[c["d"]] = bool(si["sma200"][i] and c["c"] > si["sma200"][i])
+    busy_until = defaultdict(lambda: "")   # symbol -> last date of its open trade
+    trades = []
+    filt, rank, rule = ENTRY_FILTERS[entry_filter], RANKERS[ranker], EXITS[exit_rule]
+    for d in dates[252:]:
+        ranked = []
+        for s, cs in data.items():
+            i = pos[s].get(d)
+            if i is None or i + 1 >= len(cs) or busy_until[s] >= d:
+                continue
+            ind = inds[s]
+            score = rank(ind, i)
+            if score is None or not filt(ind, i, cs[i]["c"], spy_ok.get(d, False)):
+                continue
+            ranked.append((score, s, i))
+        ranked.sort(reverse=True)
+        for _, s, i in ranked[:TOP_N]:
+            res = simulate(data[s], inds[s], i + 1, rule)
+            if res is None:
+                continue
+            exit_i, gross, reason = res
+            net = gross - 2 * COST_PCT
+            trades.append({"symbol": s, "entry": data[s][i + 1]["d"], "exit": data[s][exit_i]["d"],
+                           "hold": exit_i - i, "ret_pct": net, "r": net / R_UNIT, "reason": reason})
+            busy_until[s] = data[s][exit_i]["d"]
+    return trades
+
+
+def summarize(trades):
+    if not trades:
+        return {"n": 0}
+    rs = [t["r"] for t in trades]
+    wins = [r for r in rs if r > 0]
+    losses = [r for r in rs if r <= 0]
+    hold = sum(t["hold"] for t in trades)
+    by_year = defaultdict(list)
+    for t in trades:
+        by_year[t["entry"][:4]].append(t["r"])
+    reasons = defaultdict(int)
+    for t in trades:
+        reasons[t["reason"]] += 1
+    return {
+        "n": len(rs),
+        "win_rate": round(len(wins) / len(rs), 3),
+        "expectancy_r": round(statistics.mean(rs), 3),
+        "t_stat": round(statistics.mean(rs) / (statistics.stdev(rs) / len(rs) ** 0.5), 2) if len(rs) > 2 else None,
+        "avg_win_r": round(statistics.mean(wins), 2) if wins else 0,
+        "avg_loss_r": round(statistics.mean(losses), 2) if losses else 0,
+        "profit_factor": round(sum(wins) / -sum(losses), 2) if losses and sum(losses) else None,
+        "avg_hold_days": round(hold / len(rs), 1),
+        # capital efficiency: R earned per position-day, x100 for readability
+        "r_per_100_days": round(sum(rs) / hold * 100, 2),
+        "by_year_expectancy_r": {y: round(statistics.mean(v), 3) for y, v in sorted(by_year.items())},
+        "years_positive": f"{sum(1 for v in by_year.values() if statistics.mean(v) > 0)}/{len(by_year)}",
+        "exit_reasons": dict(reasons),
+    }
+
+
+def table(results, title):
+    cols = ["n", "win_rate", "expectancy_r", "t_stat", "avg_win_r", "avg_loss_r",
+            "profit_factor", "avg_hold_days", "r_per_100_days", "years_positive"]
+    print(f"\n{title}")
+    print(f"{'':22}" + "".join(f"{c[:11]:>12}" for c in cols))
+    for name, s in sorted(results.items(), key=lambda kv: -(kv[1].get("expectancy_r") or -9)):
+        print(f"{name:22}" + "".join(f"{str(s.get(c, '')):>12}" for c in cols))
+    print("\nby year (expectancy R):")
+    for name, s in results.items():
+        print(f"  {name:22} {s.get('by_year_expectancy_r')}")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    e = sub.add_parser("exits")
+    e.add_argument("--entry", default="control", choices=ENTRY_FILTERS)
+    e.add_argument("--rank", default="ret21", choices=RANKERS)
+    e.add_argument("--json", action="store_true")
+    n = sub.add_parser("entries")
+    n.add_argument("--exit", default="bracket_8_15_ts15", choices=EXITS)
+    n.add_argument("--json", action="store_true")
+    args = p.parse_args()
+
+    data = load()
+    span = (min(c[0]["d"] for c in data.values()), max(c[-1]["d"] for c in data.values()))
+    if args.cmd == "exits":
+        results = {name: summarize(run(data, args.entry, name, args.rank)) for name in EXITS}
+        title = f"EXIT RULES  entry={args.entry} rank={args.rank}  {len(data)} symbols  {span[0]} -> {span[1]}  cost {COST_PCT}%/side"
+    else:
+        results = {}
+        for f in ENTRY_FILTERS:
+            for r in RANKERS:
+                results[f"{f}/{r}"] = summarize(run(data, f, args.exit, r))
+        title = f"ENTRY FILTERS  exit={args.exit}  {len(data)} symbols  {span[0]} -> {span[1]}  cost {COST_PCT}%/side"
+    if args.json:
+        print(json.dumps({"title": title, "results": results}, indent=2))
+    else:
+        table(results, title)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

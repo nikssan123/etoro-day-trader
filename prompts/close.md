@@ -9,8 +9,9 @@ weekly review turns into rules.
 1. `bin/etoro portfolio` and `bin/etoro history --since <today>` to see what closed today,
    including positions closed automatically by their stop or take-profit.
 2. **Risk decisions:**
-   - Close anything whose thesis has been invalidated rather than carrying it overnight.
-   - Apply the time stop: anything held past 15 trading days and not up 5% gets closed.
+   - Run `bin/etoro indicators <SYMBOL>` for every open position. If `last` is below `sma50`,
+     close it now (`exit_reason: trend_break`). Close anything held 60 trading days
+     (`time_stop`). **Close nothing else** — no discretionary exits (CLAUDE.md §3b).
    - Confirm every remaining open position still has a stop-loss set. A position without a stop
      is an unbounded risk — fix it via `PATCH /api/v2/trading/demo/positions/{positionId}`.
 3. **Grade every trade that closed today** — winners as well as losers. For each, call
@@ -27,8 +28,8 @@ weekly review turns into rules.
 4. Write `strategy/postmortems/YYYY-MM-DD-SYMBOL.md` for each closed trade: what you expected,
    what happened, what you would do differently, and — for winners — what specifically worked so
    it can be repeated.
-5. `bin/etoro stats --quiet` to refresh the aggregates.
-6. `bin/etoro benchmark` to record the reference assets.
+5. `bin/etoro stats --quiet` to refresh the aggregates. (The benchmark is recorded
+   automatically by `trade-cycle.sh` every cycle.)
 
 ## Be honest
 

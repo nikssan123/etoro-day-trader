@@ -47,13 +47,15 @@ that trades nothing produces nothing to learn from.
 |---|---|
 | Target open positions | 5–8 |
 | Position size | 2% of equity (~$2,000 on a $101k account) |
-| New entries per day | max 3 |
+| New entries per day | max 2 (costs ate 64% of gross profit in 2026-08; turnover is the lever) |
 | **Stocks / ETFs** | `settlementType: "cfd"`, `leverage: 2` |
-| **Crypto** | `settlementType: "real"`, `leverage: 1` — see cost rule below |
+| **Crypto** | `settlementType: "real"`, `leverage: 1` — but at ≈0.19R per round trip it fails the 0.15R cost gate below, so in practice **crypto is not traded**. Do not spend research on it unless the fee schedule changes. |
 | Stop loss | required on every entry — default −8% from entry, widened to 1.5×ATR14 if that is tighter than the noise |
-| Take profit | required on every entry — default +15% from entry |
+| Take profit | required on every entry as a **backstop only** — +40% from entry. It is not the exit plan; the trend exit is (§3b). |
 | Direction | long-biased; `sellShort` is allowed on a clear breakdown |
-| Time stop | close anything held past 15 trading days that has not reached +5% |
+| Trend exit | close when a **daily close is below the 50-day SMA** (§3b) |
+| Max hold | close anything held 60 trading days |
+| Entries | take from the top of `bin/etoro rank`; judgement may only veto (§3a) |
 
 At 2% size with 2× leverage, an 8% adverse price move costs ≈$324 ≈ 0.32% of equity. That is
 **1R**. Every outcome in this system is measured in R.
@@ -104,6 +106,53 @@ Fees are not a rounding error: over 2026-08 they consumed **64% of gross trading
 ($453.17 against $708.79). The broker reports `fees: 0.0` on every fill, so nothing else will
 tell you this. See §7 — record `cost_usd` on every exit.
 
+### 3a. Choosing entries — rank mechanically, veto with judgement
+
+`bin/etoro rank` lists stocks/ETFs above their 20-day SMA, ordered by 21-session return. **Take
+candidates in that order.** You may skip a name only for a reason you can name and log:
+
+- earnings or another scheduled binary event within the next 5 sessions (check with WebSearch);
+- news that breaks the trend's premise (fraud, guidance cut, deal collapse) — not "feels stretched";
+- a §5 guardrail, the cost gate, or an `established` rule;
+- among names within ~2 points of `ret21_pct` of each other, prefer RSI 60–70 (`rsi_60_70: true`).
+
+Log every skip as `--type skip` with the veto reason, so vetoes can be graded against the names
+that were skipped. "Too extended", "already moved a lot" and "prefer a pullback" are **not**
+vetoes: `bin/study entries` found extension caps (`ext_lt_5`, `ext_lt_9`) and trend-stack /
+SPY-regime filters did **no better** than the plain ranking over 2023–2026, and in the same-window
+backtest (2026-06-01 → 07-15) the agent's own selection scored −0.27R vs −0.32R for the
+mechanical control — within noise. Picking is not where the edge is.
+
+### 3b. Exits — mechanical, not discretionary
+
+A position is closed for exactly one of these reasons:
+
+1. its stop-loss fills (`stop_hit`);
+2. **a daily close below its 50-day SMA** (`trend_break`) — check `bin/etoro indicators` in the
+   `close` cycle and close before the session ends;
+3. it has been held 60 trading days (`time_stop`);
+4. the +40% backstop target fills (`target_hit`);
+5. a §5 guardrail forces it (`risk_management`).
+
+**Do not close a position because its thesis "looks invalidated" or to lock in a gain.** In the
+2026-06/07 backtest the agent closed 14 of 21 trades that way and its average winner was
+**+0.64R**, against **+1.87R** for the mechanical control — it was cutting winners short.
+`bin/study exits` (140 names, 2023-09 → 2026-11, costs included) ranked the old
+−8%/+15%/15-day-time-stop bracket **second worst of ten** exit rules at +0.08R per trade;
+the SMA50 trend exit scored +0.22R, was positive in all four years, and holds ~21 days so it
+also trades less. The written `invalidation` is still recorded — it is what grades the thesis —
+but it does not trigger an exit.
+
+Leave the initial stop where it is — never widen it, and do not trail it either: the tested rule
+is the −8% stop plus the SMA50 trend exit, nothing more. A different exit (e.g. breakeven at +1R,
+then a 3×ATR trail, which also tested well) is a change to make through `bin/study`, not by feel.
+
+### 3c. Judge the account against the market
+
+`bin/etoro stats` reports `vs_benchmark`: account return vs the S&P 500 over the same days, the
+excess, and (after 20 daily samples) beta and annualized alpha. A good month in a rally that
+lifted everything is not evidence of skill. The weekly review must quote these numbers.
+
 ## 4. Opening a position
 
 Order body for `execute-write` on `/api/v2/trading/execution/demo/orders`:
@@ -136,7 +185,7 @@ learning loop and therefore worthless.
 2. **Position cap** — never exceed 8 open positions.
 3. **One position per instrument** — never stack the same symbol.
 4. **Sector concentration** — no more than 25% of equity in one sector.
-5. **Daily entry cap** — max 3 new entries per calendar day across all cycles.
+5. **Daily entry cap** — max 2 new entries per calendar day across all cycles.
 6. **Circuit breaker** — if equity is down more than 5% on the day, open nothing further, log a
    `circuit_breaker` event, and manage existing positions only.
 7. **Rate limit** — order endpoints share **20 writes / 60 seconds**. Never loop orders; space
@@ -217,7 +266,7 @@ correct:
 | Volume ratio (20d) | `vol_confirmed` (≥1.2×) · `vol_weak` (<1.0×) · `vol_unavailable` |
 | Trend structure | `above_sma20` · `above_sma50` · `below_sma20` · `below_sma50` |
 | Location | `near_20d_high` · `near_20d_low` · `mid_range` |
-| Screen origin | `weekly_leader` · `monthly_leader` · `watchlist_top` |
+| Screen origin | `rank_top3` · `rank_4_10` · `rank_gt_10` (position in `bin/etoro rank`) · `weekly_leader` · `monthly_leader` · `watchlist_top` |
 
 `not_extended` is retired — use `ext_lt_5`. Any tag outside this table starts a fresh cohort of
 one and must be justified in the cycle summary. This is not pedantry: through 2026-08 the book
@@ -242,8 +291,8 @@ bin/etoro record-trade '{"position_id": 123, "status": "closed",
              stopping out — check dist_from_sma20_pct before taking one."}'
 ```
 
-`exit_reason`: `stop_hit` | `target_hit` | `thesis_invalidated` | `time_stop` |
-`risk_management` | `manual`.
+`exit_reason`: `stop_hit` | `target_hit` | `trend_break` | `time_stop` | `risk_management` |
+`manual`. (`thesis_invalidated` appears in older records; do not use it for new exits — §3b.)
 
 **`cost_usd` and `outcome_r_net` are mandatory on every exit.** The broker's `netProfit` reports
 `fees: 0.0` on every fill, so transaction costs are invisible unless you record them. Through
