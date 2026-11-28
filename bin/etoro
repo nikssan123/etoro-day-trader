@@ -470,6 +470,13 @@ def get_portfolio():
     for pos in positions:
         amount = field(pos, "amount", "investedAmount", "invested", default=0.0) or 0.0
         invested += amount
+        # Per-position PnL arrives as a nested object, not a scalar:
+        # {"unrealizedPnL": {"pnL": -90.33, "closeRate": 234.58, ...}}. Reading it as a
+        # flat field silently yields 0.0 for every position, which is what made
+        # excursions.jsonl record 43 samples of nothing.
+        upnl = pos.get("unrealizedPnL") or {}
+        if not isinstance(upnl, dict):
+            upnl = {}
         shaped.append({
             "position_id": field(pos, "positionID", "positionId"),
             "instrument_id": field(pos, "instrumentID", "instrumentId"),
@@ -481,7 +488,8 @@ def get_portfolio():
             "stop_loss": field(pos, "stopLossRate"),
             "take_profit": field(pos, "takeProfitRate"),
             "opened_at": field(pos, "openDateTime", "openTimestamp"),
-            "unrealized_pnl": field(pos, "profit", "unrealizedPnl", default=0.0),
+            "current_rate": upnl.get("closeRate"),
+            "unrealized_pnl": upnl.get("pnL", upnl.get("pnlAssetCurrency", 0.0)) or 0.0,
         })
     return {
         "ts": now_iso(),
@@ -587,7 +595,7 @@ def cmd_mark(args):
             "ts": port["ts"],
             "position_id": pos["position_id"],
             "symbol": trade.get("symbol"),
-            "rate": pos.get("open_rate"),
+            "rate": pos.get("current_rate") or pos.get("open_rate"),
             "pnl_usd": round(pnl, 2),
             "pnl_pct": round(pnl / amount * 100, 2) if amount else None,
             "pnl_r": round(pnl / risk, 3) if risk else None,
@@ -632,8 +640,38 @@ def cmd_record_trade(args):
     if "position_id" not in record:
         die("trade record requires a position_id")
     record.setdefault("ts", now_iso())
+
+    # risk_r is the denominator of every R figure in the system, so a wrong one silently
+    # rescales that trade's entire contribution to expectancy. Forgetting the leverage
+    # multiplier halves it and is invisible downstream — check it against the geometry.
+    warnings = []
+    entry, stop = record.get("entry_rate"), record.get("stop")
+    lev, amount = record.get("leverage"), record.get("amount")
+    if all(v is not None for v in (entry, stop, lev, amount)) and entry:
+        implied = abs(entry - stop) / entry * lev * amount
+        stated = record.get("risk_r")
+        if stated is None:
+            record["risk_r"] = round(implied, 2)
+        elif implied and abs(stated - implied) / implied > 0.05:
+            warnings.append(
+                f"risk_r={stated} disagrees with |entry-stop|/entry*leverage*amount="
+                f"{implied:.2f} (ratio {stated / implied:.2f}); leverage often the culprit")
+
+    # On an exit, derive the excursion envelope from the mark samples unless the caller
+    # supplied it. Without this, stop_and_exit_quality stays null forever and there is no
+    # way to tell "the thesis was wrong" apart from "the stop was too tight".
+    if record.get("status") == "closed":
+        samples = [s.get("pnl_r") for s in read_jsonl("excursions.jsonl")
+                   if s.get("position_id") == record["position_id"]
+                   and s.get("pnl_r") is not None]
+        if record.get("outcome_r") is not None:
+            samples.append(record["outcome_r"])
+        if samples:
+            record.setdefault("mae_r", round(min(min(samples), 0.0), 3))
+            record.setdefault("mfe_r", round(max(max(samples), 0.0), 3))
+
     append_jsonl("trades.jsonl", record)
-    emit({"ok": True, "position_id": record["position_id"]})
+    emit({"ok": True, "position_id": record["position_id"], "warnings": warnings})
 
 
 def cmd_journal(args):

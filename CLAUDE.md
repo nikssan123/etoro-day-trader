@@ -58,6 +58,14 @@ that trades nothing produces nothing to learn from.
 At 2% size with 2× leverage, an 8% adverse price move costs ≈$324 ≈ 0.32% of equity. That is
 **1R**. Every outcome in this system is measured in R.
 
+**1R is not the same number in every asset class.** A stock CFD risks ≈$324 (range $305–476); a
+crypto `real` position at 1× with a 10% stop risks ≈$200. So a crypto R is ~60% of a stock R.
+**Never sum or compare R across asset classes** — `total_r` mixes units, and every cross-asset
+reading is biased toward crypto. Compare within a class, and use dollars when you need one
+number. Sizing was deliberately left unequal on 2026-09-01 rather than "fixed": equalising it
+would raise exposure to the higher-cost class on a 7-trade cohort, which the tier system exists
+to prevent. Fix the unit in the reporting, not in the capital.
+
 ### Cost rule — why crypto is unleveraged
 
 Measured on a $2,000 position via the cost-preview endpoint:
@@ -72,9 +80,29 @@ Crypto CFD overnight fees would cost ≈0.66R per 5-day hold — enough on its o
 positive edge negative. So crypto is held **unleveraged as `real`**, which has no overnight fee.
 Stock CFDs are cheap and keep their 2× leverage.
 
-**Before any entry, run `bin/etoro cost <SYMBOL> --settlement <s> --leverage <n>`.** If
-`cost_5day_pct_of_margin` exceeds 25% of the expected move (`expected_move_pct` × leverage),
-the trade is not worth taking — skip it and log the reason. Fees are not a rounding error here.
+**Before any entry, run `bin/etoro cost <SYMBOL> --settlement <s> --leverage <n>`.**
+
+Measure cost the way outcomes are measured — **in R**, not as a percentage of margin:
+
+```
+cost_r  =  (entry_cost_usd × 2)  ÷  risk_r
+```
+
+Measured 2026-09-01 on $2,000 positions: stock CFD 2× runs **≈0.06R** (NVDA, $9.30 entry) to
+**≈0.11R** (NFLX, $18.35 entry) per round trip against ~$324 of risk; crypto `real` 1× runs
+**≈0.19R** ($19.35 entry) against ~$200 of risk. **Crypto costs 3–5× more per unit of risk than
+a stock CFD, and this cannot be sized away** — the crypto `transactionFee` is a flat **0.95% of
+notional** ($19.00 on $2,000, $30.40 on $3,200, $47.50 on $5,000), so `cost_r` is invariant to
+position size. Prefer the tighter-spread name when two candidates rank close.
+
+**Skip the trade if `cost_r` exceeds 0.15R, and log the reason.** (The old gate compared
+`cost_5day_pct_of_margin` to 25% of `expected_move_pct` × leverage; it read 0.97% against a
+1.75% threshold for crypto and 0.48% against 3.5% for stock, so it could never bind and never
+rejected anything. Replaced 2026-09-01.)
+
+Fees are not a rounding error: over 2026-08 they consumed **64% of gross trading profit**
+($453.17 against $708.79). The broker reports `fees: 0.0` on every fill, so nothing else will
+tell you this. See §7 — record `cost_usd` on every exit.
 
 ## 4. Opening a position
 
@@ -168,7 +196,7 @@ disagree, the live evidence wins.
 bin/etoro record-trade '{"position_id": 123, "order_id": 456, "run_id": "...", "symbol": "NVDA",
   "instrument_id": 1137, "asset_class": "stock", "direction": "long", "status": "open",
   "opened_at": "2026-08-05T16:50:00Z", "setup": "breakout",
-  "signals": ["above_sma50", "rsi_62", "vol_2x", "near_20d_high"],
+  "signals": ["above_sma20", "above_sma50", "rsi_60_70", "ext_lt_5", "vol_confirmed", "near_20d_high"],
   "thesis": "Reclaimed the 20-day high on 2x volume with semis leading; continuation to 225.",
   "invalidation": "A close back below 213 means the breakout failed.",
   "conviction": 3, "expected_hold_days": 5, "expected_move_pct": 7.0,
@@ -177,15 +205,37 @@ bin/etoro record-trade '{"position_id": 123, "order_id": 456, "run_id": "...", "
 ```
 
 `setup` must be one of: `breakout`, `pullback`, `momentum`, `mean_reversion`, `catalyst`.
-`signals` are snake_case tags — **reuse existing tag spellings** from previous trades, or the
-statistics fragment into meaningless cohorts of one.
-`conviction` is 1–5 and is mandatory; it is what makes calibration analysis possible.
+
+`signals` is a **closed vocabulary**, exactly like `error_category`. Use these spellings and no
+others. **Never put a raw measured value in a tag name** — `rsi_62` is forbidden, `rsi_60_70` is
+correct:
+
+| Family | Allowed tags |
+|---|---|
+| RSI14 | `rsi_lt_50` · `rsi_50_60` · `rsi_60_70` · `rsi_gt_70` |
+| Distance above SMA20 | `ext_lt_5` · `ext_5_9` · `ext_gt_9` |
+| Volume ratio (20d) | `vol_confirmed` (≥1.2×) · `vol_weak` (<1.0×) · `vol_unavailable` |
+| Trend structure | `above_sma20` · `above_sma50` · `below_sma20` · `below_sma50` |
+| Location | `near_20d_high` · `near_20d_low` · `mid_range` |
+| Screen origin | `weekly_leader` · `monthly_leader` · `watchlist_top` |
+
+`not_extended` is retired — use `ext_lt_5`. Any tag outside this table starts a fresh cohort of
+one and must be justified in the cycle summary. This is not pedantry: through 2026-08 the book
+spelled entry RSI **ten different ways** across 18 trades, which hid a 0.754R gap between
+`rsi_50_60` (n=9, −0.247R) and `rsi_60_70` (n=8, +0.507R) — the largest separation it has ever
+produced. Fifteen of 21 tags sat at n ≤ 2. Cohorts of one prove nothing, forever.
+
+`conviction` is 1–5 and is mandatory; it is what makes calibration analysis possible. **It must
+not affect position size** — through 2026-08 conviction 4 (n=2, −0.872R) underperformed
+conviction 3 (n=16, +0.318R), and the conviction-4 bucket was the same two trades as `breakout`.
+Record it, do not act on it.
 
 ### On every exit — grade the trade, winners included
 
 ```bash
 bin/etoro record-trade '{"position_id": 123, "status": "closed",
   "closed_at": "...", "exit_rate": 198.1, "outcome_r": -1.0, "outcome_usd": -324,
+  "cost_usd": 18.6, "outcome_r_net": -1.057,
   "exit_reason": "stop_hit", "hold_days": 2, "thesis_correct": false,
   "error_category": "late_entry",
   "lesson": "Entered on day 3 of the move, 9% above SMA20. Extended breakout entries keep
@@ -194,6 +244,21 @@ bin/etoro record-trade '{"position_id": 123, "status": "closed",
 
 `exit_reason`: `stop_hit` | `target_hit` | `thesis_invalidated` | `time_stop` |
 `risk_management` | `manual`.
+
+**`cost_usd` and `outcome_r_net` are mandatory on every exit.** The broker's `netProfit` reports
+`fees: 0.0` on every fill, so transaction costs are invisible unless you record them. Through
+2026-08 they were **$453.17 — 64% of gross trading profit** — and appeared in no statistic the
+bot computed, which made three consecutive weekly reviews report a positive expectancy that was
+smaller than they thought. Compute them at close time:
+
+```
+cost_usd      =  entry_cost_usd (from `bin/etoro cost` at entry, recorded in the entry record)
+               +  exit_cost_usd (same command at exit)
+               +  overnight_fee_usd × nights held
+outcome_r_net =  (outcome_usd − cost_usd) ÷ risk_r
+```
+
+Keep reporting `outcome_r` gross as well — the two together are what show the cost drag.
 
 `error_category` is a **closed vocabulary** — use exactly one of: `thesis_wrong`, `late_entry`,
 `stop_too_tight`, `sizing`, `exit_too_early`, `market_regime`, `execution`, `none`. Free text
